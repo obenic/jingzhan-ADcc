@@ -69,10 +69,12 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.ArrayDeque;
 import java.util.Date;
@@ -105,6 +107,7 @@ public class MainActivity extends Activity {
     private static final int REQ_INSTALL_UNKNOWN_APP = 4107;
     private static final long MAX_APK_BYTES = 64L * 1024L * 1024L;
     private final AtomicBoolean apkDlCancelled = new AtomicBoolean(false);
+    private final AtomicInteger apkDlSeq = new AtomicInteger(0);
     private final AtomicReference<HttpURLConnection> activeApkDlConn = new AtomicReference<HttpURLConnection>(null);
     private volatile String pendingInstallCb = null;
 
@@ -186,7 +189,7 @@ public class MainActivity extends Activity {
                 CookieManager cm = CookieManager.getInstance();
                 cm.flush();
                 LinkedHashMap<String, String> map = new LinkedHashMap<String, String>();
-                String[] paths = new String[]{"", "/", "/api", "/api/user", "/api/v1", "/console", "/auth", "/dashboard"};
+                String[] paths = new String[]{"", "/", "/api", "/api/user", "/api/v1", "/v2", "/user", "/console", "/panel", "/keys", "/tokens", "/auth", "/oauth", "/oauth2", "/dashboard", "/checkin", "/sub2"};
                 for (String p : paths) {
                     parseCookieStringIntoMap(cm.getCookie(normOrigin + p), map);
                 }
@@ -203,13 +206,32 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static void awaitCookieManagerBarrier(CookieManager cm, String url) {
+        if (cm == null || url == null || url.length() == 0) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            try { cm.flush(); } catch (Exception ignored) {}
+            return;
+        }
+        final CountDownLatch latch = new CountDownLatch(1);
+        try {
+            cm.setCookie(url, "__jz_cm_barrier=1; Max-Age=0; Path=/", new ValueCallback<Boolean>() {
+                @Override public void onReceiveValue(Boolean value) {
+                    latch.countDown();
+                }
+            });
+            latch.await(700L, TimeUnit.MILLISECONDS);
+        } catch (Exception ignored) {}
+        try { cm.flush(); } catch (Exception ignored) {}
+    }
+
     private static void clearWebViewCookiesForOrigin(String origin) {
         String norm = MirrorNativeKit.originOfUrl(origin);
         if (norm.length() == 0) return;
-        String[] subPaths = new String[]{"", "/api", "/api/user", "/api/v1", "/auth", "/oauth", "/console", "/login", "/dashboard", "/v1"};
+        String[] subPaths = new String[]{"", "/api", "/api/user", "/api/v1", "/v2", "/user", "/auth", "/oauth", "/oauth2", "/console", "/panel", "/keys", "/tokens", "/login", "/dashboard", "/checkin", "/sub2", "/v1"};
         for (String sp : subPaths) {
             clearCookiesForUrlStatic(norm + sp);
         }
+        awaitCookieManagerBarrier(CookieManager.getInstance(), norm);
     }
 
     private static void clearCookiesForUrlStatic(String url) {
@@ -220,6 +242,7 @@ public class MainActivity extends Activity {
                 Uri parsed = Uri.parse(url);
                 String host = parsed.getHost();
                 String urlPath = parsed.getPath();
+                boolean isHttps = url != null && url.startsWith("https://");
                 LinkedHashSet<String> paths = new LinkedHashSet<String>();
                 paths.add("/");
                 if (urlPath != null && urlPath.length() > 1) {
@@ -252,9 +275,15 @@ public class MainActivity extends Activity {
                         String exp = name + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=" + cp;
                         cm.setCookie(url, exp);
                         cm.setCookie(url, exp + "; Secure");
+                        if (isHttps) {
+                            cm.setCookie(url, exp + "; Secure; SameSite=None; Partitioned");
+                        }
                         for (String dm : domains) {
                             cm.setCookie(url, exp + "; Domain=" + dm);
                             cm.setCookie(url, exp + "; Domain=" + dm + "; Secure");
+                            if (isHttps) {
+                                cm.setCookie(url, exp + "; Domain=" + dm + "; Secure; SameSite=None; Partitioned");
+                            }
                         }
                     }
                 }
@@ -263,27 +292,29 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    private void switchOriginCookieSnapshot(String origin, String targetAcctKey) {
-        if (origin == null || origin.length() == 0
+    static void ensureOriginAcctActive(Context ctx, String origin, String targetAcctKey) {
+        if (ctx == null || origin == null || origin.length() == 0
                 || targetAcctKey == null || targetAcctKey.length() == 0) return;
         String normOrigin = MirrorNativeKit.originOfUrl(origin);
         if (normOrigin.length() == 0) return;
         synchronized (MirrorNativeKit.COOKIE_VAULT_LOCK) {
             try {
-                SharedPreferences sp = getSharedPreferences(ACCT_COOKIE_PREFS, MODE_PRIVATE);
+                SharedPreferences sp = ctx.getApplicationContext().getSharedPreferences(ACCT_COOKIE_PREFS, MODE_PRIVATE);
                 String curActive = sp.getString(activeOriginAcctKey(normOrigin), null);
-                if (targetAcctKey.equals(curActive)) {
+                CookieManager cm = CookieManager.getInstance();
+                String encSaved = sp.getString(acctCookieKey(normOrigin, targetAcctKey), null);
+                String savedJson = MirrorNativeKit.decryptPrefValue(ctx, encSaved);
+                boolean hasSaved = savedJson != null && savedJson.length() > 2;
+                String liveNow = cm.getCookie(normOrigin);
+                if (targetAcctKey.equals(curActive) && (!hasSaved || (liveNow != null && liveNow.length() > 0))) {
                     return;
                 }
-                if (curActive != null && curActive.length() > 0) {
-                    saveOriginCookieSnapshot(this, normOrigin, curActive);
+                if (curActive != null && curActive.length() > 0 && !curActive.equals(targetAcctKey)) {
+                    saveOriginCookieSnapshot(ctx, normOrigin, curActive);
                 }
                 clearWebViewCookiesForOrigin(normOrigin);
-                String encSaved = sp.getString(acctCookieKey(normOrigin, targetAcctKey), null);
-                String savedJson = MirrorNativeKit.decryptPrefValue(this, encSaved);
-                if (savedJson != null && savedJson.length() > 2) {
+                if (hasSaved) {
                     JSONObject obj = new JSONObject(savedJson);
-                    CookieManager cm = CookieManager.getInstance();
                     boolean isHttps = normOrigin.startsWith("https://");
                     Iterator<String> it = obj.keys();
                     while (it.hasNext()) {
@@ -293,12 +324,20 @@ public class MainActivity extends Activity {
                             cm.setCookie(normOrigin, k + "=" + v + "; Path=/" + (isHttps ? "; Secure" : ""));
                         }
                     }
-                    cm.flush();
+                    awaitCookieManagerBarrier(cm, normOrigin);
                 }
                 sp.edit().putString(activeOriginAcctKey(normOrigin), targetAcctKey).commit();
-                invalidateWebFetchOrigin(normOrigin, true);
             } catch (Exception ignored) {}
         }
+    }
+
+    private void switchOriginCookieSnapshot(String origin, String targetAcctKey) {
+        if (origin == null || origin.length() == 0
+                || targetAcctKey == null || targetAcctKey.length() == 0) return;
+        String normOrigin = MirrorNativeKit.originOfUrl(origin);
+        if (normOrigin.length() == 0) return;
+        invalidateWebFetchOrigin(normOrigin, true);
+        ensureOriginAcctActive(this, normOrigin, targetAcctKey);
     }
 
     private void prepareBlankOriginForAcct(String origin, String targetAcctKey) {
@@ -369,8 +408,9 @@ public class MainActivity extends Activity {
                         }
                     }
                 } catch (Exception ignored) {}
+                boolean isPrimaryAcct = acctKey != null && (acctKey.endsWith(":default") || acctKey.indexOf(':') < 0);
                 if ((raw == null || raw.length() <= 2)
-                        && ((curActive != null && acctKey.equals(curActive)) || (curActive == null && !anySiblingSaved))) {
+                        && ((curActive != null && acctKey.equals(curActive)) || (curActive == null && !anySiblingSaved && isPrimaryAcct))) {
                     String cmCookie = CookieManager.getInstance().getCookie(url);
                     if (cmCookie != null && cmCookie.length() > 0) {
                         saveOriginCookieSnapshot(this, origin, acctKey);
@@ -656,7 +696,7 @@ public class MainActivity extends Activity {
     }
 
     private static final Pattern OFFSCREEN_BLOCK_EXT_RE = Pattern.compile(
-            "\\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|ogg|mp3|wav|m4a)(?:[?#]|$)",
+            "\\.(png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|ogg|mp3|wav|m4a)(?:[?#]|$)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern OFFSCREEN_BLOCK_HOST_RE = Pattern.compile(
             "(?:^|\\.)(google-analytics\\.com|googletagmanager\\.com|doubleclick\\.net|clarity\\.ms|hm\\.baidu\\.com|sentry\\.io|hotjar\\.com|mixpanel\\.com|segment\\.io|umami\\.is)$",
@@ -1049,7 +1089,6 @@ public class MainActivity extends Activity {
         WebView wv = new WebView(this);
         WebSettings s = wv.getSettings();
         hardenRemoteWebSettings(s);
-        s.setBlockNetworkImage(true);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -1308,6 +1347,20 @@ public class MainActivity extends Activity {
         webLsView.addJavascriptInterface(new WebLsSink(), "MuseWebLsSink");
         webLsView.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                try {
+                    if (req != null && req.isForMainFrame() && req.getUrl() != null) {
+                        String uStr = req.getUrl().toString();
+                        if (webLsExpectedOrigin.length() > 0
+                                && uStr.startsWith(webLsExpectedOrigin + "/__muse_ls_sandbox")) {
+                            return new WebResourceResponse("text/html", "UTF-8",
+                                    new ByteArrayInputStream("<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>".getBytes("UTF-8")));
+                        }
+                    }
+                } catch (Exception ignored) {}
+                return super.shouldInterceptRequest(v, req);
+            }
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req != null ? req.getUrl() : null;
                 if (u == null || !MirrorNativeKit.isHttpOrHttpsUrl(u.toString())) return true;
@@ -1380,7 +1433,7 @@ public class MainActivity extends Activity {
                             pumpWebLs();
                         }
                     }
-                }, 1200);
+                }, 50);
             }
             private void handleLsMainError() {
                 if (webLsCurrent != null) {
@@ -1416,8 +1469,11 @@ public class MainActivity extends Activity {
         webLsOp = req[1];
         webLsPairs = req[2];
         final String cbId = req[3];
+        final String targetUrl = (webLsExpectedOrigin.length() > 0)
+                ? (webLsExpectedOrigin + "/__muse_ls_sandbox")
+                : req[0];
         try {
-            webLsView.loadUrl(req[0]);
+            webLsView.loadUrl(targetUrl);
         } catch (Exception e) {
             webLsCurrent = null;
             webLsNonce = null;
@@ -1747,6 +1803,11 @@ public class MainActivity extends Activity {
                     try { stage = new JSONObject(payload).optString("stage", ""); }
                     catch (Exception ignored) {}
                     if ("done".equals(stage) || "human".equals(stage)) {
+                        if (webLoginEvalTask != null) {
+                            uiHandler.removeCallbacks(webLoginEvalTask);
+                            webLoginEvalTask = null;
+                        }
+                        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
                         webLoginCurrent = null;
                         webLoginNonce = null;
                         deliverWebLoginResult(callbackId, payload);
@@ -2000,12 +2061,60 @@ public class MainActivity extends Activity {
 
     // ==LOGIN-JS-BEGIN==
     private static final String LOGIN_JS =
-            "(function(__NONCE__,CB,OH){var MAX=28;var done=false;function report(o){if(done)return;done=true;try{MuseWebLoginSink.report(__NONCE__,CB,JSON.stringify(o||{}));}catch(e){}}if(!window.__WL_OPEN__){window.__WL_OPEN__=1;try{var _wo=window.open;window.open=function(u){if(u&&typeof u==='string'&&!/^javascript:/i.test(u)){location.href=u;return window;}return _wo?_wo.apply(this,arguments):null;};}catch(e){}}function vis(el){if(!el||el.nodeType!==1)return false;var p=el;while(p&&p.nodeType===1){if(p.hidden||p.getAttribute('aria-hidden')==='true')return false;try{var s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return false;}catch(e){}if(p.tagName==='BODY')break;p=p.parentElement;}if(window.innerWidth>40){var r=el.getClientRects();if(!r||!r.length)return false;}return true;}function txt(el){var t=el&&(el.innerText||el.textContent||el.value)||'';return String(t).replace(/\\s+/g,' ').trim();}function cfDone(){var rs=document.querySelectorAll('input[name*=turnstile],textarea[name*=turnstile],input[name*=captcha-response],textarea[name*=captcha-response]');for(var i=0;i<rs.length;i++){if(String(rs[i].value||'').trim().length>=10)return true;}return false;}function challenge(){var b=(document.body&&document.body.innerText)||'';var bt=/请验证您是真人|请完成验证|人机验证|Verify you are human|Checking your browser/i.test(b);if(cfDone()&&!bt)return false;var cf=document.querySelector(\"iframe[src*='challenges.cloudflare.com'],iframe[src*='turnstile'],.cf-turnstile,[data-sitekey]\");if(cf&&vis(cf))return true;var ifs=document.querySelectorAll('iframe');for(var ci=0;ci<ifs.length;ci++){var cs=(ifs[ci].getAttribute('src')||'').toLowerCase();if(vis(ifs[ci])&&(cs.indexOf('captcha')>=0||cs.indexOf('recaptcha')>=0||cs.indexOf('hcaptcha')>=0||cs.indexOf('turnstile')>=0||cs.indexOf('challenges.cloudflare')>=0))return true;}return bt;}function findBtn(re,notRe){var els=document.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]');for(var i=0;i<els.length;i++){var el=els[i];if(!vis(el)||el.disabled)continue;var t=txt(el);if(!t||t.length>60)continue;if(re.test(t)&&!(notRe&&notRe.test(t)))return el;}return null;}function tickAgree(){var cbs=document.querySelectorAll('input[type=checkbox]');for(var i=0;i<cbs.length;i++){var c=cbs[i];if(c.checked||c.disabled)continue;var lb=txt(c.parentElement)||'';if(/同意|协议|条款|agree|terms|privacy/i.test(lb)){try{c.click();}catch(e){}}}}var GH_PATH=/12 0C5\\.37|8 0C3\\.58|12 \\.297|12 2C6\\.477|12 0c-6\\.626|12 1\\.27|12 2\\.247|511\\.6 76\\.3|165\\.9 397\\.4|M15 22v-4a4\\.8|M9 19c-5 1\\.5|12 0\\.297/;function findGh(){var b=findBtn(/github/i,null);if(b)return b;var els=document.querySelectorAll('button,a,[role=button],[class*=github i],[class*=oauth i],[aria-label*=github i],[title*=github i]');for(var i=0;i<els.length;i++){var el=els[i];if(!vis(el)||el.disabled)continue;var meta=(el.getAttribute('href')||'')+' '+(el.getAttribute('aria-label')||'')+' '+(el.getAttribute('title')||'')+' '+(typeof el.className==='string'?el.className:'')+' '+(el.id||'');if(/github/i.test(meta))return el;var ih=(el.innerHTML||'');if(ih.length<5000&&(/github/i.test(ih)||GH_PATH.test(ih)))return el;}var ic=document.querySelector('[class*=github i],[aria-label*=github i],img[alt*=github i],img[src*=github i]');if(ic&&vis(ic)){return (ic.closest&&ic.closest('button,a,[role=button]'))||ic;}return null;}function ls(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}function scanCapture(){var S={token:ls('auth_token'),refresh:ls('refresh_token'),userRaw:'',userId:'',bearer:''};var keys=['auth_user','user'];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&keys.indexOf(k)<0)keys.push(k);}}catch(e){}for(var j=0;j<keys.length;j++){var v=ls(keys[j]);if(!v)continue;var o=null;try{o=JSON.parse(v);}catch(e){}if(o&&typeof o==='object'){if(!S.userId&&o.id!==undefined&&o.id!==null&&o.id!==''&&String(o.id)!=='-1'&&(keys[j]==='auth_user'||keys[j]==='user'||o.username!==undefined||o.email!==undefined||o.quota!==undefined||o.balance!==undefined)){S.userId=String(o.id);S.userRaw=v;}var tk=o.token||o.access_token||'';if(tk&&!S.bearer)S.bearer=String(tk);}}if(!S.userRaw)S.userRaw=ls('auth_user')||ls('user');S.bearer=S.token||ls('access_token')||ls('token')||S.bearer||'';return S;}var apiOauthTried=0;function tryApiOAuth(){if(apiOauthTried||window.__WL_OAUTH_GO__)return false;apiOauthTried=1;window.__WL_OAUTH_GO__=1;fetch('/api/status',{credentials:'include'}).then(function(r){return r.json();}).then(function(sj){var d=sj&&sj.data;if(!d||!d.github_oauth||!d.github_client_id){window.__WL_OAUTH_GO__=0;return;}var cid=d.github_client_id;return fetch('/api/oauth/state',{credentials:'include'}).then(function(r2){return r2.json();}).then(function(stj){var st=stj&&stj.data;if(!st){window.__WL_OAUTH_GO__=0;return;}try{sessionStorage.setItem('__wl_oauth_'+CB,'1');}catch(e){}window.__WL_ACT_AT__=Date.now();location.href='https://github.com/login/oauth/authorize?client_id='+encodeURIComponent(cid)+'&state='+encodeURIComponent(st)+'&scope=user:email';report({stage:'acted',what:'github-api'});});}).catch(function(){window.__WL_OAUTH_GO__=0;});return true;}var vBusy=0,vState=0,vUser=null,vHits=[],vVia='cookie';function fg(p,hd){return fetch(p,{credentials:'include',headers:hd}).then(function(r){return r.text().then(function(t){return{path:p.split('?')[0],status:r.status,body:(r.status>=200&&r.status<300)?t.slice(0,20000):''};});}).catch(function(){return{path:p.split('?')[0],status:0,body:''};});}function verifyOnHome(S){if(vBusy)return;vBusy=1;var hd={};if(S.userId){hd['New-Api-User']=S.userId;hd['Veloera-User']=S.userId;}if(S.bearer)hd['Authorization']='Bearer '+S.bearer;fg('/api/user/self',hd).then(function(x){var j=null;try{j=JSON.parse(x.body||'');}catch(e){}var u=(j&&j.success!==false&&j.data&&typeof j.data==='object')?j.data:null;if(x.status>=200&&x.status<300&&u&&(u.id!=null||u.username||u.email)){vUser=u;vVia=S.bearer?'bearer':'cookie';var hd2=Object.assign({},hd);if(u.id!=null&&!hd2['New-Api-User']){hd2['New-Api-User']=String(u.id);hd2['Veloera-User']=String(u.id);}var t0=new Date();t0.setHours(0,0,0,0);var ds=Math.floor(t0.getTime()/1000),ns=Math.floor(Date.now()/1000);return Promise.all([fg('/api/status',hd2),fg('/api/log/self/stat?type=2&start_timestamp='+ds+'&end_timestamp='+ns,hd2)]).then(function(ex){vHits=[x];for(var i=0;i<ex.length;i++)if(ex[i]&&ex[i].status>=200&&ex[i].status<300&&ex[i].body)vHits.push(ex[i]);vState=1;vBusy=0;});}if(S.bearer){var sh={'Authorization':'Bearer '+S.bearer};return fg('/api/v1/auth/me',sh).then(function(x2){var j2=null;try{j2=JSON.parse(x2.body||'');}catch(e){}var u2=(j2&&j2.data&&typeof j2.data==='object')?j2.data:j2;if(x2.status>=200&&x2.status<300&&u2&&(u2.id!=null||u2.email||u2.balance!=null)){vUser=u2;vVia='bearer';return fg('/api/v1/usage/dashboard/stats',sh).then(function(x3){vHits=[x2];if(x3&&x3.status>=200&&x3.status<300&&x3.body)vHits.push(x3);vState=1;vBusy=0;});}if(S.token&&S.token.length>=10&&(S.userId||S.refresh)){vVia='bearer';vState=1;vBusy=0;return;}vState=-1;vBusy=0;});}return fetch('/api/user/auth/refresh',{method:'POST',credentials:'include',headers:hd}).then(function(rr){return rr.text().then(function(rt){var rj=null;try{rj=JSON.parse(rt||'');}catch(e){}var bd=(rj&&rj.data&&typeof rj.data==='object')?rj.data:rj;if(rr.status>=200&&rr.status<300&&bd&&typeof bd.access_token==='string'&&bd.access_token){var hd3=Object.assign({},hd,{'Authorization':'Bearer '+bd.access_token});return fg('/api/user/self',hd3).then(function(xs){var js=null;try{js=JSON.parse(xs.body||'');}catch(e){}var us=(js&&js.success!==false&&js.data&&typeof js.data==='object')?js.data:(bd.user&&typeof bd.user==='object'?bd.user:null);if(us&&(us.id!=null||us.username||us.email)){vUser=us;vVia='cookie';if(xs.status>=200&&xs.status<300&&xs.body)vHits=[xs];vState=1;vBusy=0;return;}vState=-1;vBusy=0;});}vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}var LOGINPATH=/\\/(login|sign-?in|register|oauth|auth\\/)/i;var steps=0,chWait=0,landedUrl='',landedSteps=0,homeGoLogin=0,vRetries=0;function step(){if(done)return;steps++;if(challenge()){if(chWait<15){chWait++;setTimeout(step,900);return;}report({stage:'human',reason:'challenge'});return;}var host=(location.hostname||'').toLowerCase();var pth=location.pathname||'';if(host==='github.com'||/\\.github\\.com$/.test(host)){if(document.querySelector('input[type=password]')){report({stage:'human',reason:'github-password'});return;}if(document.querySelector('input[autocomplete=one-time-code],input[name*=otp],input[id*=otp],input[name*=totp]')){report({stage:'human',reason:'github-2fa'});return;}if(/verified-device|device-verification|two-factor|sessions\\/webauthn/i.test(pth)){report({stage:'human',reason:'github-device'});return;}if(window.__WL_AUTH_AT__&&Date.now()-window.__WL_AUTH_AT__<12000){if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}var az=document.querySelector('button#js-oauth-authorize-btn,button[name=authorize],input[name=authorize]');if(!az||!vis(az))az=findBtn(/authorize|授权|允许/i,null);if(az){if(az.disabled){if(steps<MAX){setTimeout(step,600);return;}}window.__WL_AUTH_AT__=Date.now();try{az.click();}catch(e){}report({stage:'acted',what:'authorize'});return;}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}if(OH&&host===OH.toLowerCase()&&/\\/(oauth|auth\\/)/i.test(pth)){try{sessionStorage.setItem('__wl_oauth_'+CB,'1');}catch(e){}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}if(OH&&host===OH.toLowerCase()&&!LOGINPATH.test(pth)){if(landedUrl!==location.href){landedUrl=location.href;landedSteps=0;vState=0;vUser=null;vHits=[];vRetries=0;}landedSteps++;var S=scanCapture();if(vState===1){var uid=S.userId||(vUser&&vUser.id!=null?String(vUser.id):'');var ur=S.userRaw||(vUser?JSON.stringify(vUser):'');var oa=0;try{oa=sessionStorage.getItem('__wl_oauth_'+CB)==='1'?1:0;}catch(e){}report({stage:'done',verified:true,oauth:!!oa,via:vVia,token:S.token,refresh:S.refresh,user:ur,userId:uid,bearer:S.bearer,hits:vHits});return;}if(vState===0&&landedSteps>=1){verifyOnHome(S);}if(vState===-1){if(vRetries<5){vRetries++;vState=0;if(steps<MAX){setTimeout(step,1000);return;}}if(!homeGoLogin){homeGoLogin=1;var glk='__wl_gl_'+CB,glc=0;try{glc=parseInt(sessionStorage.getItem(glk)||'0',10)||0;sessionStorage.setItem(glk,String(glc+1));}catch(e){}if(glc>=2){report({stage:'human',reason:'oauth-fail'});return;}if(glc===1){try{localStorage.clear();}catch(e){}}location.href='/login';report({stage:'acted',what:'goto-login'});return;}if(steps>=12){report({stage:'human',reason:'oauth-fail'});return;}}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}if(window.__WL_ACT_AT__&&Date.now()-window.__WL_ACT_AT__<3500){if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}tickAgree();if(OH&&host===OH.toLowerCase()&&window.__WL_GH_CLICKED__&&!apiOauthTried){tryApiOAuth();if(steps<MAX){setTimeout(step,700);return;}report({stage:'wait'});return;}var gh=findGh();if(gh&&!window.__WL_GH_CLICKED__){window.__WL_GH_CLICKED__=1;window.__WL_ACT_AT__=Date.now();try{sessionStorage.setItem('__wl_oauth_'+CB,'1');}catch(e){}try{gh.click();}catch(e){}report({stage:'acted',what:'github'});return;}if(OH&&host===OH.toLowerCase()&&steps>=2&&!apiOauthTried){tryApiOAuth();}var pw=document.querySelector('input[type=password]');var un=document.querySelector('input[autocomplete=username],input[type=email],input[name*=user],input[name*=email]');var lb=findBtn(/登录|登入|sign\\s?in|log\\s?in/i,/github/i);if(lb&&(!pw||pw.value)&&(!un||!vis(un)||un.value)){window.__WL_ACT_AT__=Date.now();try{lb.click();}catch(e){}report({stage:'acted',what:'form'});return;}if(pw&&!pw.value&&!window.__WL_OAUTH_GO__&&steps>=5){report({stage:'human',reason:'password'});return;}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});}setTimeout(step,200);})";
+            "(function(__NONCE__,CB,OH){if(window.__JZ_WL_RUN__===CB)return;window.__JZ_WL_RUN__=CB;var MAX=28;var done=false;"
+            + "function report(o){if(done)return;done=true;window.__JZ_WL_RUN__='';try{MuseWebLoginSink.report(__NONCE__,CB,JSON.stringify(o||{}));}catch(e){}}"
+            + "if(!window.__WL_OPEN__){window.__WL_OPEN__=1;try{var _wo=window.open;window.open=function(u){if(u&&typeof u==='string'&&!/^javascript:/i.test(u)){location.href=u;return window;}return _wo?_wo.apply(this,arguments):null;};}catch(e){}}"
+            + "function vis(el){if(!el||el.nodeType!==1)return false;var p=el;while(p&&p.nodeType===1){if(p.hidden||p.getAttribute('aria-hidden')==='true')return false;try{var s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return false;}catch(e){}if(p.tagName==='BODY')break;p=p.parentElement;}if(window.innerWidth>40){var r=el.getClientRects();if(!r||!r.length)return false;}return true;}"
+            + "function txt(el){var t=el&&(el.innerText||el.textContent||el.value)||'';return String(t).replace(/\\s+/g,' ').trim();}"
+            + "function cfDone(){var rs=document.querySelectorAll('input[name*=turnstile],textarea[name*=turnstile],input[name*=captcha-response],textarea[name*=captcha-response]');for(var i=0;i<rs.length;i++){if(String(rs[i].value||'').trim().length>=10)return true;}return false;}"
+            + "function challenge(){var b=(document.body&&document.body.innerText)||'';var bt=/请验证您是真人|请完成验证|人机验证|Verify you are human|Checking your browser/i.test(b);if(cfDone()&&!bt)return false;var cf=document.querySelector(\"iframe[src*='challenges.cloudflare.com'],iframe[src*='turnstile'],.cf-turnstile,[data-sitekey]\");if(cf&&vis(cf))return true;var ifs=document.querySelectorAll('iframe');for(var ci=0;ci<ifs.length;ci++){var cs=(ifs[ci].getAttribute('src')||'').toLowerCase();if(vis(ifs[ci])&&(cs.indexOf('captcha')>=0||cs.indexOf('recaptcha')>=0||cs.indexOf('hcaptcha')>=0||cs.indexOf('turnstile')>=0||cs.indexOf('challenges.cloudflare')>=0))return true;}return bt;}"
+            + "function findBtn(re,notRe){var els=document.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]');for(var i=0;i<els.length;i++){var el=els[i];if(!vis(el)||el.disabled)continue;var t=txt(el);if(!t||t.length>60)continue;if(re.test(t)&&!(notRe&&notRe.test(t)))return el;}return null;}"
+            + "function tickAgree(){var cbs=document.querySelectorAll('input[type=checkbox]');for(var i=0;i<cbs.length;i++){var c=cbs[i];if(c.checked||c.disabled)continue;var lb=txt(c.parentElement)||'';if(/同意|协议|条款|agree|terms|privacy/i.test(lb)){try{c.click();}catch(e){}}}}"
+            + "var GH_PATH=/12 0C5\\.37|8 0C3\\.58|12 \\.297|12 2C6\\.477|12 0c-6\\.626|12 1\\.27|12 2\\.247|511\\.6 76\\.3|165\\.9 397\\.4|M15 22v-4a4\\.8|M9 19c-5 1\\.5|12 0\\.297/;"
+            + "function findGh(){var b=findBtn(/github/i,null);if(b)return b;var els=document.querySelectorAll('button,a,[role=button],[class*=github i],[class*=oauth i],[aria-label*=github i],[title*=github i]');for(var i=0;i<els.length;i++){var el=els[i];if(!vis(el)||el.disabled)continue;var meta=(el.getAttribute('href')||'')+' '+(el.getAttribute('aria-label')||'')+' '+(el.getAttribute('title')||'')+' '+(typeof el.className==='string'?el.className:'')+' '+(el.id||'');if(/github/i.test(meta))return el;var ih=(el.innerHTML||'');if(ih.length<5000&&(/github/i.test(ih)||GH_PATH.test(ih)))return el;}var ic=document.querySelector('[class*=github i],[aria-label*=github i],img[alt*=github i],img[src*=github i]');if(ic&&vis(ic)){return (ic.closest&&ic.closest('button,a,[role=button]'))||ic;}return null;}"
+            + "function ls(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}"
+            + "function scanCapture(){var S={token:ls('auth_token'),refresh:ls('refresh_token'),userRaw:'',userId:'',bearer:''};var keys=['auth_user','user'];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&keys.indexOf(k)<0)keys.push(k);}}catch(e){}for(var j=0;j<keys.length;j++){var v=ls(keys[j]);if(!v)continue;var o=null;try{o=JSON.parse(v);}catch(e){}if(o&&typeof o==='object'){if(!S.userId&&o.id!==undefined&&o.id!==null&&o.id!==''&&String(o.id)!=='-1'&&(keys[j]==='auth_user'||keys[j]==='user'||o.username!==undefined||o.email!==undefined||o.quota!==undefined||o.balance!==undefined)){S.userId=String(o.id);S.userRaw=v;}var tk=o.token||o.access_token||'';if(tk&&!S.bearer)S.bearer=String(tk);}}if(!S.userRaw)S.userRaw=ls('auth_user')||ls('user');S.bearer=S.token||ls('access_token')||ls('token')||S.bearer||'';return S;}"
+            + "var apiOauthTried=0;"
+            + "function tryApiOAuth(){if(apiOauthTried||window.__WL_OAUTH_GO__)return false;apiOauthTried=1;window.__WL_OAUTH_GO__=1;fetch('/api/status',{credentials:'include'}).then(function(r){return r.json();}).then(function(sj){var d=sj&&sj.data;if(!d||!d.github_oauth||!d.github_client_id){window.__WL_OAUTH_GO__=0;return;}var cid=d.github_client_id;return fetch('/api/oauth/state',{credentials:'include'}).then(function(r2){return r2.json();}).then(function(stj){var st=stj&&stj.data;if(!st){window.__WL_OAUTH_GO__=0;return;}try{sessionStorage.setItem('__wl_oauth_'+CB,'1');}catch(e){}window.__WL_ACT_AT__=Date.now();location.href='https://github.com/login/oauth/authorize?client_id='+encodeURIComponent(cid)+'&state='+encodeURIComponent(st)+'&scope=user:email';report({stage:'acted',what:'github-api'});});}).catch(function(){window.__WL_OAUTH_GO__=0;});return true;}"
+            + "var vBusy=0,vState=0,vUser=null,vHits=[],vVia='cookie';"
+            + "function fg(p,hd){return fetch(p,{credentials:'include',headers:hd}).then(function(r){return r.text().then(function(t){return{path:p.split('?')[0],status:r.status,body:(r.status>=200&&r.status<300)?t.slice(0,20000):''};});}).catch(function(){return{path:p.split('?')[0],status:0,body:''};});}"
+            + "function okNewApi(x,u,hd,via){vUser=u;vVia=via;var hd2=Object.assign({},hd);if(u.id!=null&&!hd2['New-Api-User']){hd2['New-Api-User']=String(u.id);hd2['Veloera-User']=String(u.id);}var t0=new Date();t0.setHours(0,0,0,0);var ds=Math.floor(t0.getTime()/1000),ns=Math.floor(Date.now()/1000);return Promise.all([fg('/api/status',hd2),fg('/api/log/self/stat?type=2&start_timestamp='+ds+'&end_timestamp='+ns,hd2)]).then(function(ex){vHits=[x];for(var i=0;i<ex.length;i++)if(ex[i]&&ex[i].status>=200&&ex[i].status<300&&ex[i].body)vHits.push(ex[i]);vState=1;vBusy=0;});}"
+            + "function parseNewApiU(body){var j=null;try{j=JSON.parse(body||'');}catch(e){}return (j&&j.success!==false&&j.data&&typeof j.data==='object'&&(j.data.id!=null||j.data.username||j.data.email))?j.data:null;}"
+            + "function verifyOnHome(S){if(vBusy)return;vBusy=1;var hdC={};if(S.userId){hdC['New-Api-User']=S.userId;hdC['Veloera-User']=S.userId;}fg('/api/user/self',hdC).then(function(x){var u=x.status>=200&&x.status<300?parseNewApiU(x.body):null;if(u)return okNewApi(x,u,hdC,'cookie');if(S.bearer){var sh={'Authorization':'Bearer '+S.bearer};var hdB=Object.assign({},hdC,sh);return fg('/api/user/self',hdB).then(function(xb){var ub=xb.status>=200&&xb.status<300?parseNewApiU(xb.body):null;if(ub)return okNewApi(xb,ub,hdB,'bearer');return fg('/api/v1/auth/me',sh).then(function(x2){var j2=null;try{j2=JSON.parse(x2.body||'');}catch(e){}var u2=(j2&&j2.data&&typeof j2.data==='object')?j2.data:j2;if(x2.status>=200&&x2.status<300&&u2&&(u2.id!=null||u2.email||u2.balance!=null)){vUser=u2;vVia='bearer';return fg('/api/v1/usage/dashboard/stats',sh).then(function(x3){vHits=[x2];if(x3&&x3.status>=200&&x3.status<300&&x3.body)vHits.push(x3);vState=1;vBusy=0;});}return fg('/api/user/info',sh).then(function(xv){var jv=null;try{jv=JSON.parse(xv.body||'');}catch(e){}var uv=(jv&&jv.code===0&&jv.data&&typeof jv.data==='object')?jv.data:null;if(xv.status>=200&&xv.status<300&&uv&&(uv.id!=null||uv.email||uv.username||uv.basicBalance!=null)){vUser=uv;vVia='bearer';vHits=[xv];vState=1;vBusy=0;return;}if(S.token&&S.token.length>=10&&(S.userId||S.refresh)){vVia='bearer';vState=1;vBusy=0;return;}vState=-1;vBusy=0;});});});}return fetch('/api/user/auth/refresh',{method:'POST',credentials:'include',headers:hdC}).then(function(rr){return rr.text().then(function(rt){var rj=null;try{rj=JSON.parse(rt||'');}catch(e){}var bd=(rj&&rj.data&&typeof rj.data==='object')?rj.data:rj;if(rr.status>=200&&rr.status<300&&bd&&typeof bd.access_token==='string'&&bd.access_token){var hd3=Object.assign({},hdC,{'Authorization':'Bearer '+bd.access_token});return fg('/api/user/self',hd3).then(function(xs){var us=(xs.status>=200&&xs.status<300?parseNewApiU(xs.body):null)||(bd.user&&typeof bd.user==='object'?bd.user:null);if(us&&(us.id!=null||us.username||us.email)){vUser=us;vVia='cookie';if(xs.status>=200&&xs.status<300&&xs.body)vHits=[xs];vState=1;vBusy=0;return;}vState=-1;vBusy=0;});}vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}"
+            + "var LOGINPATH=/\\/(login|sign-?in|register|oauth|auth\\/)/i;"
+            + "function isLoginLoc(){return LOGINPATH.test((location.pathname||'')+' '+(location.hash||''));}"
+            + "var steps=0,chWait=0,landedUrl='',landedSteps=0,homeGoLogin=0,vRetries=0;"
+            + "function step(){if(done)return;steps++;if(challenge()){if(chWait<15){chWait++;setTimeout(step,900);return;}report({stage:'human',reason:'challenge'});return;}var host=(location.hostname||'').toLowerCase();var pth=location.pathname||'';if(host==='github.com'||/\\.github\\.com$/.test(host)){if(document.querySelector('input[type=password]')){report({stage:'human',reason:'github-password'});return;}if(document.querySelector('input[autocomplete=one-time-code],input[name*=otp],input[id*=otp],input[name*=totp]')){report({stage:'human',reason:'github-2fa'});return;}if(/verified-device|device-verification|two-factor|sessions\\/webauthn/i.test(pth)){report({stage:'human',reason:'github-device'});return;}if(window.__WL_AUTH_AT__&&Date.now()-window.__WL_AUTH_AT__<12000){if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}var az=document.querySelector('button#js-oauth-authorize-btn,button[name=authorize],input[name=authorize]');if(!az||!vis(az))az=findBtn(/authorize|授权|允许/i,null);if(az){if(az.disabled){if(steps<MAX){setTimeout(step,600);return;}}window.__WL_AUTH_AT__=Date.now();try{az.click();}catch(e){}report({stage:'acted',what:'authorize'});return;}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}if(OH&&host===OH.toLowerCase()&&/\\/(oauth|auth\\/)/i.test(pth+' '+(location.hash||''))){try{sessionStorage.setItem('__wl_oauth_'+CB,'1');}catch(e){}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}if(OH&&host===OH.toLowerCase()&&!isLoginLoc()){if(landedUrl!==location.href){landedUrl=location.href;landedSteps=0;vState=0;vUser=null;vHits=[];vRetries=0;}landedSteps++;var S=scanCapture();if(vState===1){var uid=S.userId||(vUser&&vUser.id!=null?String(vUser.id):'');var ur=S.userRaw||(vUser?JSON.stringify(vUser):'');var oa=0;try{oa=sessionStorage.getItem('__wl_oauth_'+CB)==='1'?1:0;}catch(e){}report({stage:'done',verified:true,oauth:!!oa,via:vVia,token:S.token,refresh:S.refresh,user:ur,userId:uid,bearer:S.bearer,hits:vHits});return;}if(vState===0&&landedSteps>=1){verifyOnHome(S);}if(vState===-1){if(vRetries<5){vRetries++;vState=0;if(steps<MAX){setTimeout(step,1000);return;}}if(!homeGoLogin){homeGoLogin=1;var glk='__wl_gl_'+CB,glc=0;try{glc=parseInt(sessionStorage.getItem(glk)||'0',10)||0;sessionStorage.setItem(glk,String(glc+1));}catch(e){}if(glc>=2){report({stage:'human',reason:'oauth-fail'});return;}if(glc===1){try{localStorage.clear();}catch(e){}}location.href='/login';report({stage:'acted',what:'goto-login'});return;}if(steps>=12){report({stage:'human',reason:'oauth-fail'});return;}}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}if(window.__WL_ACT_AT__&&Date.now()-window.__WL_ACT_AT__<3500){if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}tickAgree();if(OH&&host===OH.toLowerCase()&&window.__WL_GH_CLICKED__&&!apiOauthTried){tryApiOAuth();if(steps<MAX){setTimeout(step,700);return;}report({stage:'wait'});return;}var gh=findGh();if(gh&&!window.__WL_GH_CLICKED__){window.__WL_GH_CLICKED__=1;window.__WL_ACT_AT__=Date.now();try{sessionStorage.setItem('__wl_oauth_'+CB,'1');}catch(e){}try{gh.click();}catch(e){}report({stage:'acted',what:'github'});return;}if(OH&&host===OH.toLowerCase()&&steps>=2&&!apiOauthTried){tryApiOAuth();}var pw=document.querySelector('input[type=password]');var un=document.querySelector('input[autocomplete=username],input[type=email],input[name*=user],input[name*=email]');var lb=findBtn(/登录|登入|sign\\s?in|log\\s?in/i,/github/i);if(lb&&(!pw||pw.value)&&(!un||!vis(un)||un.value)){window.__WL_ACT_AT__=Date.now();try{lb.click();}catch(e){}report({stage:'acted',what:'form'});return;}if(pw&&!pw.value&&!window.__WL_OAUTH_GO__&&steps>=5){report({stage:'human',reason:'password'});return;}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});}setTimeout(step,200);})";
     // ==LOGIN-JS-END==
 
     // ==LOGIN-PW-JS-BEGIN==
     private static final String LOGIN_PW_JS =
-            "(function(__NONCE__,CB,OH,U,P){var MAX=30;var done=false;function report(o){if(done)return;done=true;try{MuseWebLoginSink.report(__NONCE__,CB,JSON.stringify(o||{}));}catch(e){}}function vis(el){if(!el||el.nodeType!==1)return false;var p=el;while(p&&p.nodeType===1){if(p.hidden||p.getAttribute('aria-hidden')==='true')return false;try{var s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return false;}catch(e){}if(p.tagName==='BODY')break;p=p.parentElement;}if(window.innerWidth>40){var r=el.getClientRects();if(!r||!r.length)return false;}return true;}function txt(el){var t=el&&(el.innerText||el.textContent||el.value)||'';return String(t).replace(/\\s+/g,' ').trim();}function cfDone(){var rs=document.querySelectorAll('input[name*=turnstile],textarea[name*=turnstile],input[name*=captcha-response],textarea[name*=captcha-response]');for(var i=0;i<rs.length;i++){if(String(rs[i].value||'').trim().length>=10)return true;}return false;}function challenge(){var b=(document.body&&document.body.innerText)||'';var bt=/请验证您是真人|请完成验证|人机验证|Verify you are human|Checking your browser/i.test(b);if(cfDone()&&!bt)return false;var cf=document.querySelector(\"iframe[src*='challenges.cloudflare.com'],iframe[src*='turnstile'],.cf-turnstile,[data-sitekey]\");if(cf&&vis(cf))return true;var ifs=document.getElementsByTagName('iframe');for(var ci=0;ci<ifs.length;ci++){var cs=(ifs[ci].getAttribute('src')||'').toLowerCase();if(vis(ifs[ci])&&(cs.indexOf('captcha')>=0||cs.indexOf('recaptcha')>=0||cs.indexOf('hcaptcha')>=0||cs.indexOf('turnstile')>=0||cs.indexOf('challenges.cloudflare')>=0))return true;}return bt;}function findBtn(re,notRe){var els=document.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]');for(var i=0;i<els.length;i++){var el=els[i];if(!vis(el)||el.disabled)continue;var t=txt(el);if(!t||t.length>60)continue;if(re.test(t)&&!(notRe&&notRe.test(t)))return el;}return null;}function tickAgree(){var cbs=document.querySelectorAll('input[type=checkbox]');for(var i=0;i<cbs.length;i++){var c=cbs[i];if(c.checked||c.disabled)continue;var lb=txt(c.parentElement)||'';if(/同意|协议|条款|agree|terms|privacy/i.test(lb)){try{c.click();}catch(e){}}}}function ls(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}function scanCapture(){var S={token:ls('auth_token'),refresh:ls('refresh_token'),userRaw:'',userId:'',bearer:''};var keys=['auth_user','user'];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&keys.indexOf(k)<0)keys.push(k);}}catch(e){}for(var j=0;j<keys.length;j++){var v=ls(keys[j]);if(!v)continue;var o=null;try{o=JSON.parse(v);}catch(e){}if(o&&typeof o==='object'){if(!S.userId&&o.id!==undefined&&o.id!==null&&o.id!==''&&String(o.id)!=='-1'&&(keys[j]==='auth_user'||keys[j]==='user'||o.username!==undefined||o.email!==undefined||o.quota!==undefined||o.balance!==undefined)){S.userId=String(o.id);S.userRaw=v;}var tk=o.token||o.access_token||'';if(tk&&!S.bearer)S.bearer=String(tk);}}if(!S.userRaw)S.userRaw=ls('auth_user')||ls('user');S.bearer=S.token||ls('access_token')||ls('token')||S.bearer||'';return S;}function setVal(el,v){try{var proto=el.constructor&&el.constructor.prototype;var d=proto&&Object.getOwnPropertyDescriptor(proto,'value');if(d&&d.set)d.set.call(el,v);else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){try{el.value=v;}catch(e2){}}}function filledCount(){try{return parseInt(sessionStorage.getItem('__pwFilled_'+CB)||'0',10)||0;}catch(e){return 0;}}function markFilled(){try{sessionStorage.setItem('__pwFilled_'+CB,String(filledCount()+1));}catch(e){}}var vBusy=0,vState=0,vUser=null,vHits=[],vVia='cookie';function fg(p,hd){return fetch(p,{credentials:'include',headers:hd}).then(function(r){return r.text().then(function(t){return{path:p.split('?')[0],status:r.status,body:(r.status>=200&&r.status<300)?t.slice(0,20000):''};});}).catch(function(){return{path:p.split('?')[0],status:0,body:''};});}function verifyOnHome(S){if(vBusy)return;vBusy=1;var hd={};if(S.userId){hd['New-Api-User']=S.userId;hd['Veloera-User']=S.userId;}if(S.bearer)hd['Authorization']='Bearer '+S.bearer;fg('/api/user/self',hd).then(function(x){var j=null;try{j=JSON.parse(x.body||'');}catch(e){}var u=(j&&j.success!==false&&j.data&&typeof j.data==='object')?j.data:null;if(x.status>=200&&x.status<300&&u&&(u.id!=null||u.username||u.email)){vUser=u;vVia=S.bearer?'bearer':'cookie';var hd2=Object.assign({},hd);if(u.id!=null&&!hd2['New-Api-User']){hd2['New-Api-User']=String(u.id);hd2['Veloera-User']=String(u.id);}var t0=new Date();t0.setHours(0,0,0,0);var ds=Math.floor(t0.getTime()/1000),ns=Math.floor(Date.now()/1000);return Promise.all([fg('/api/status',hd2),fg('/api/log/self/stat?type=2&start_timestamp='+ds+'&end_timestamp='+ns,hd2)]).then(function(ex){vHits=[x];for(var i=0;i<ex.length;i++)if(ex[i]&&ex[i].status>=200&&ex[i].status<300&&ex[i].body)vHits.push(ex[i]);vState=1;vBusy=0;});}if(S.bearer){var sh={'Authorization':'Bearer '+S.bearer};return fg('/api/v1/auth/me',sh).then(function(x2){var j2=null;try{j2=JSON.parse(x2.body||'');}catch(e){}var u2=(j2&&j2.data&&typeof j2.data==='object')?j2.data:j2;if(x2.status>=200&&x2.status<300&&u2&&(u2.id!=null||u2.email||u2.balance!=null)){vUser=u2;vVia='bearer';return fg('/api/v1/usage/dashboard/stats',sh).then(function(x3){vHits=[x2];if(x3&&x3.status>=200&&x3.status<300&&x3.body)vHits.push(x3);vState=1;vBusy=0;});}if(S.token&&S.token.length>=10&&(S.userId||S.refresh)){vVia='bearer';vState=1;vBusy=0;return;}vState=-1;vBusy=0;});}return fetch('/api/user/auth/refresh',{method:'POST',credentials:'include',headers:hd}).then(function(rr){return rr.text().then(function(rt){var rj=null;try{rj=JSON.parse(rt||'');}catch(e){}var bd=(rj&&rj.data&&typeof rj.data==='object')?rj.data:rj;if(rr.status>=200&&rr.status<300&&bd&&typeof bd.access_token==='string'&&bd.access_token){var hd3=Object.assign({},hd,{'Authorization':'Bearer '+bd.access_token});return fg('/api/user/self',hd3).then(function(xs){var js=null;try{js=JSON.parse(xs.body||'');}catch(e){}var us=(js&&js.success!==false&&js.data&&typeof js.data==='object')?js.data:(bd.user&&typeof bd.user==='object'?bd.user:null);if(us&&(us.id!=null||us.username||us.email)){vUser=us;vVia='cookie';if(xs.status>=200&&xs.status<300&&xs.body)vHits=[xs];vState=1;vBusy=0;return;}vState=-1;vBusy=0;});}vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}var LOGINPATH=/\\/(login|sign-?in|register|oauth|auth\\/)/i;var steps=0,chWait=0,landedUrl='',landedSteps=0,homeGoLogin=0,vRetries=0;function step(){if(done)return;steps++;var host=(location.hostname||'').toLowerCase();if(!OH||host!==OH.toLowerCase()){report({stage:'human',reason:'redirect'});return;}if(challenge()){if(chWait<14){chWait++;setTimeout(step,900);return;}report({stage:'human',reason:'challenge'});return;}if(!LOGINPATH.test(location.pathname||'')){if(landedUrl!==location.href){landedUrl=location.href;landedSteps=0;vState=0;vUser=null;vHits=[];vRetries=0;}landedSteps++;var S=scanCapture();if(vState===1){var uid=S.userId||(vUser&&vUser.id!=null?String(vUser.id):'');var ur=S.userRaw||(vUser?JSON.stringify(vUser):'');report({stage:'done',verified:true,via:vVia,token:S.token,refresh:S.refresh,user:ur,userId:uid,bearer:S.bearer,hits:vHits});return;}if(vState===0&&landedSteps>=1){verifyOnHome(S);}if(vState===-1){if(vRetries<5){vRetries++;vState=0;if(steps<MAX){setTimeout(step,1000);return;}}if(!homeGoLogin){homeGoLogin=1;location.href='/login';report({stage:'acted',what:'goto-login'});return;}if(steps>=12){report({stage:'human',reason:'password'});return;}}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}tickAgree();var pw=document.querySelector('input[type=password]');var un=document.querySelector('input[autocomplete=username],input[type=email],input[name*=user],input[name*=email],input[name*=account],input[id*=user]');if(pw&&vis(pw)){if(!pw.value){if(P&&filledCount()<1){if(un&&vis(un)&&U&&un.value!==U)setVal(un,U);setVal(pw,P);markFilled();var lb=findBtn(/登录|登入|sign\\s?in|log\\s?in|submit/i,/github/i);if(lb){try{lb.click();}catch(e){}}else if(pw.form){try{if(pw.form.requestSubmit)pw.form.requestSubmit();else pw.form.submit();}catch(e){}}report({stage:'acted',what:'pwform'});return;}if(steps>=6){report({stage:'human',reason:'password'});return;}}else{var lb2=findBtn(/登录|登入|sign\\s?in|log\\s?in/i,/github/i);if(lb2){try{lb2.click();}catch(e){}report({stage:'acted',what:'pwform'});return;}}}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});}setTimeout(step,200);})";
+            "(function(__NONCE__,CB,OH,U,P){if(window.__JZ_PW_RUN__===CB)return;window.__JZ_PW_RUN__=CB;var MAX=32;var done=false;"
+            + "function report(o){if(done)return;done=true;window.__JZ_PW_RUN__='';try{MuseWebLoginSink.report(__NONCE__,CB,JSON.stringify(o||{}));}catch(e){}}"
+            + "function vis(el){if(!el||el.nodeType!==1)return false;var p=el;while(p&&p.nodeType===1){if(p.hidden||p.getAttribute('aria-hidden')==='true')return false;try{var s=getComputedStyle(p);if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')return false;}catch(e){}if(p.tagName==='BODY')break;p=p.parentElement;}if(window.innerWidth>40){var r=el.getClientRects();if(!r||!r.length)return false;}return true;}"
+            + "function txt(el){var t=el&&(el.innerText||el.textContent||el.value)||'';return String(t).replace(/\\s+/g,' ').trim();}"
+            + "function cfDone(){var rs=document.querySelectorAll('input[name*=turnstile],textarea[name*=turnstile],input[name*=captcha-response],textarea[name*=captcha-response]');for(var i=0;i<rs.length;i++){if(String(rs[i].value||'').trim().length>=10)return true;}return false;}"
+            + "function challenge(){var b=(document.body&&document.body.innerText)||'';var bt=/请验证您是真人|请完成验证|人机验证|Verify you are human|Checking your browser/i.test(b);if(cfDone()&&!bt)return false;var cf=document.querySelector(\"iframe[src*='challenges.cloudflare.com'],iframe[src*='turnstile'],.cf-turnstile,[data-sitekey]\");if(cf&&vis(cf))return true;var ifs=document.getElementsByTagName('iframe');for(var ci=0;ci<ifs.length;ci++){var cs=(ifs[ci].getAttribute('src')||'').toLowerCase();if(vis(ifs[ci])&&(cs.indexOf('captcha')>=0||cs.indexOf('recaptcha')>=0||cs.indexOf('hcaptcha')>=0||cs.indexOf('turnstile')>=0||cs.indexOf('challenges.cloudflare')>=0))return true;}return bt;}"
+            + "var BAD_LOGIN_BTN=/github|google|linux|oidc|wechat|微信|qq|注册|register|sign\\s?up|忘记|forgot|找回|重置|reset/i;"
+            + "function findSubmitBtn(pwEl){var root=(pwEl&&pwEl.form)||document;var sub=root.querySelectorAll('button[type=submit],input[type=submit]');for(var s=0;s<sub.length;s++){if(vis(sub[s])&&!sub[s].disabled&&!BAD_LOGIN_BTN.test(txt(sub[s])))return sub[s];}var els=root.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]');for(var i=0;i<els.length;i++){var el=els[i];if(!vis(el)||el.disabled)continue;var t=txt(el);if(!t||t.length>40)continue;if(/登录|登入|sign\\s?in|log\\s?in|submit/i.test(t)&&!BAD_LOGIN_BTN.test(t))return el;}if(root!==document){var all=document.querySelectorAll('button,input[type=submit],[role=button]');for(var j=0;j<all.length;j++){var e2=all[j];if(!vis(e2)||e2.disabled)continue;var t2=txt(e2);if(!t2||t2.length>40)continue;if(/^(登录|登入|立即登录|sign\\s?in|log\\s?in|submit)$/i.test(t2)&&!BAD_LOGIN_BTN.test(t2))return e2;}}return null;}"
+            + "function findVisPw(){var pws=document.querySelectorAll('input[type=password]');for(var i=0;i<pws.length;i++){if(vis(pws[i])&&!pws[i].disabled&&!pws[i].readOnly)return pws[i];}return null;}"
+            + "function findVisUser(pwEl){var sels='input[autocomplete=username],input[autocomplete=email],input[type=email],input[name*=user i],input[name*=email i],input[name*=account i],input[id*=user i],input[id*=email i],input[id*=account i]';var root=(pwEl&&pwEl.form)||document;var cands=root.querySelectorAll(sels);for(var i=0;i<cands.length;i++){if(vis(cands[i])&&!cands[i].disabled&&!cands[i].readOnly)return cands[i];}var texts=root.querySelectorAll('input[type=text],input:not([type])');for(var j=0;j<texts.length;j++){var el=texts[j];if(!vis(el)||el.disabled||el.readOnly)continue;var ph=String(el.getAttribute('placeholder')||'')+' '+String(el.getAttribute('aria-label')||'');if(/邮箱|用户|账号|帐号|手机|email|user|account/i.test(ph))return el;}if(pwEl&&pwEl.form){var ins=pwEl.form.querySelectorAll('input');for(var k=0;k<ins.length;k++){if(ins[k]===pwEl)break;var tp=(ins[k].type||'text').toLowerCase();if((tp==='text'||tp==='email'||tp==='tel')&&vis(ins[k])&&!ins[k].disabled)return ins[k];}}if(root!==document){var g=document.querySelectorAll(sels);for(var m=0;m<g.length;m++){if(vis(g[m])&&!g[m].disabled&&!g[m].readOnly)return g[m];}}return null;}"
+            + "function tickAgree(){var cbs=document.querySelectorAll('input[type=checkbox]');for(var i=0;i<cbs.length;i++){var c=cbs[i];if(c.checked||c.disabled)continue;var lb=txt(c.parentElement)||'';if(/同意|协议|条款|agree|terms|privacy/i.test(lb)){try{c.click();}catch(e){}}}}"
+            + "function ls(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}"
+            + "function scanCapture(){var S={token:ls('auth_token'),refresh:ls('refresh_token'),userRaw:'',userId:'',bearer:''};var keys=['auth_user','user'];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&keys.indexOf(k)<0)keys.push(k);}}catch(e){}for(var j=0;j<keys.length;j++){var v=ls(keys[j]);if(!v)continue;var o=null;try{o=JSON.parse(v);}catch(e){}if(o&&typeof o==='object'){if(!S.userId&&o.id!==undefined&&o.id!==null&&o.id!==''&&String(o.id)!=='-1'&&(keys[j]==='auth_user'||keys[j]==='user'||o.username!==undefined||o.email!==undefined||o.quota!==undefined||o.balance!==undefined)){S.userId=String(o.id);S.userRaw=v;}var tk=o.token||o.access_token||'';if(tk&&!S.bearer)S.bearer=String(tk);}}if(!S.userRaw)S.userRaw=ls('auth_user')||ls('user');S.bearer=S.token||ls('access_token')||ls('token')||S.bearer||'';return S;}"
+            + "function setVal(el,v){try{el.focus();}catch(e){}try{var proto=el.constructor&&el.constructor.prototype;var d=proto&&Object.getOwnPropertyDescriptor(proto,'value');if(d&&d.set)d.set.call(el,v);else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){try{el.value=v;}catch(e2){}}}"
+            + "function subCount(){try{return parseInt(sessionStorage.getItem('__pwSubCnt_'+CB)||'0',10)||0;}catch(e){return 0;}}"
+            + "function markSub(){try{sessionStorage.setItem('__pwSubCnt_'+CB,String(subCount()+1));sessionStorage.setItem('__pwSubAt_'+CB,String(Date.now()));}catch(e){}}"
+            + "function lastSubAt(){try{return parseInt(sessionStorage.getItem('__pwSubAt_'+CB)||'0',10)||0;}catch(e){return 0;}}"
+            + "var vBusy=0,vState=0,vUser=null,vHits=[],vVia='cookie';"
+            + "function fg(p,hd){return fetch(p,{credentials:'include',headers:hd}).then(function(r){return r.text().then(function(t){return{path:p.split('?')[0],status:r.status,body:(r.status>=200&&r.status<300)?t.slice(0,20000):''};});}).catch(function(){return{path:p.split('?')[0],status:0,body:''};});}"
+            + "function okNewApi(x,u,hd,via){vUser=u;vVia=via;var hd2=Object.assign({},hd);if(u.id!=null&&!hd2['New-Api-User']){hd2['New-Api-User']=String(u.id);hd2['Veloera-User']=String(u.id);}var t0=new Date();t0.setHours(0,0,0,0);var ds=Math.floor(t0.getTime()/1000),ns=Math.floor(Date.now()/1000);return Promise.all([fg('/api/status',hd2),fg('/api/log/self/stat?type=2&start_timestamp='+ds+'&end_timestamp='+ns,hd2)]).then(function(ex){vHits=[x];for(var i=0;i<ex.length;i++)if(ex[i]&&ex[i].status>=200&&ex[i].status<300&&ex[i].body)vHits.push(ex[i]);vState=1;vBusy=0;});}"
+            + "function parseNewApiU(body){var j=null;try{j=JSON.parse(body||'');}catch(e){}return (j&&j.success!==false&&j.data&&typeof j.data==='object'&&(j.data.id!=null||j.data.username||j.data.email))?j.data:null;}"
+            + "function verifyOnHome(S){if(vBusy)return;vBusy=1;var hdC={};if(S.userId){hdC['New-Api-User']=S.userId;hdC['Veloera-User']=S.userId;}fg('/api/user/self',hdC).then(function(x){var u=x.status>=200&&x.status<300?parseNewApiU(x.body):null;if(u)return okNewApi(x,u,hdC,'cookie');if(S.bearer){var sh={'Authorization':'Bearer '+S.bearer};var hdB=Object.assign({},hdC,sh);return fg('/api/user/self',hdB).then(function(xb){var ub=xb.status>=200&&xb.status<300?parseNewApiU(xb.body):null;if(ub)return okNewApi(xb,ub,hdB,'bearer');return fg('/api/v1/auth/me',sh).then(function(x2){var j2=null;try{j2=JSON.parse(x2.body||'');}catch(e){}var u2=(j2&&j2.data&&typeof j2.data==='object')?j2.data:j2;if(x2.status>=200&&x2.status<300&&u2&&(u2.id!=null||u2.email||u2.balance!=null)){vUser=u2;vVia='bearer';return fg('/api/v1/usage/dashboard/stats',sh).then(function(x3){vHits=[x2];if(x3&&x3.status>=200&&x3.status<300&&x3.body)vHits.push(x3);vState=1;vBusy=0;});}return fg('/api/user/info',sh).then(function(xv){var jv=null;try{jv=JSON.parse(xv.body||'');}catch(e){}var uv=(jv&&jv.code===0&&jv.data&&typeof jv.data==='object')?jv.data:null;if(xv.status>=200&&xv.status<300&&uv&&(uv.id!=null||uv.email||uv.username||uv.basicBalance!=null)){vUser=uv;vVia='bearer';vHits=[xv];vState=1;vBusy=0;return;}if(S.token&&S.token.length>=10&&(S.userId||S.refresh)){vVia='bearer';vState=1;vBusy=0;return;}vState=-1;vBusy=0;});});});}return fetch('/api/user/auth/refresh',{method:'POST',credentials:'include',headers:hdC}).then(function(rr){return rr.text().then(function(rt){var rj=null;try{rj=JSON.parse(rt||'');}catch(e){}var bd=(rj&&rj.data&&typeof rj.data==='object')?rj.data:rj;if(rr.status>=200&&rr.status<300&&bd&&typeof bd.access_token==='string'&&bd.access_token){var hd3=Object.assign({},hdC,{'Authorization':'Bearer '+bd.access_token});return fg('/api/user/self',hd3).then(function(xs){var us=(xs.status>=200&&xs.status<300?parseNewApiU(xs.body):null)||(bd.user&&typeof bd.user==='object'?bd.user:null);if(us&&(us.id!=null||us.username||us.email)){vUser=us;vVia='cookie';if(xs.status>=200&&xs.status<300&&xs.body)vHits=[xs];vState=1;vBusy=0;return;}vState=-1;vBusy=0;});}vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}).catch(function(){vState=-1;vBusy=0;});}"
+            + "var LOGINPATH=/\\/(login|sign-?in|register|oauth|auth\\/)/i;"
+            + "function isLoginLoc(){return LOGINPATH.test((location.pathname||'')+' '+(location.hash||''));}"
+            + "var steps=0,chWait=0,landedUrl='',landedSteps=0,homeGoLogin=0,vRetries=0,submitting=0;"
+            + "function step(){if(done)return;steps++;var host=(location.hostname||'').toLowerCase();if(!OH||host!==OH.toLowerCase()){report({stage:'human',reason:'redirect'});return;}if(challenge()){if(chWait<14){chWait++;setTimeout(step,900);return;}report({stage:'human',reason:'challenge'});return;}if(!isLoginLoc()){if(landedUrl!==location.href){landedUrl=location.href;landedSteps=0;vState=0;vUser=null;vHits=[];vRetries=0;}landedSteps++;var S=scanCapture();if(vState===1){var uid=S.userId||(vUser&&vUser.id!=null?String(vUser.id):'');var ur=S.userRaw||(vUser?JSON.stringify(vUser):'');report({stage:'done',verified:true,via:vVia,token:S.token,refresh:S.refresh,user:ur,userId:uid,bearer:S.bearer,hits:vHits});return;}if(vState===0&&landedSteps>=1){verifyOnHome(S);}if(vState===-1){if(vRetries<5){vRetries++;vState=0;if(steps<MAX){setTimeout(step,1000);return;}}if(!homeGoLogin){homeGoLogin=1;var glk='__pw_gl_'+CB,glc=0;try{glc=parseInt(sessionStorage.getItem(glk)||'0',10)||0;sessionStorage.setItem(glk,String(glc+1));}catch(e){}if(glc>=2){report({stage:'human',reason:'password'});return;}if(glc===1){try{localStorage.clear();}catch(e){}}location.href='/login';report({stage:'acted',what:'goto-login'});return;}if(steps>=12){report({stage:'human',reason:'password'});return;}}if(steps<MAX){setTimeout(step,500);return;}report({stage:'wait'});return;}tickAgree();var pw=findVisPw();var un=findVisUser(pw);if(pw&&!submitting){var sc=subCount(),lat=lastSubAt();if(sc>=2&&Date.now()-lat>3500){report({stage:'human',reason:'password'});return;}if(sc===0||(Date.now()-lat>=4500&&sc<2)){if(P){submitting=1;if(un&&U&&un.value!==U)setVal(un,U);if(pw.value!==P)setVal(pw,P);markSub();setTimeout(function(){submitting=0;if(done)return;var lb=findSubmitBtn(pw);if(lb){try{lb.click();}catch(e){}}else if(pw.form){try{if(pw.form.requestSubmit)pw.form.requestSubmit();else pw.form.submit();}catch(e){}}report({stage:'acted',what:'pwform'});},260);return;}}if(steps>=14){report({stage:'human',reason:'password'});return;}}if(steps<MAX){setTimeout(step,550);return;}report({stage:'wait'});}setTimeout(step,220);})";
     // ==LOGIN-PW-JS-END==
 
     /** JS bridge: page buttons call AndroidBridge.showTip(...) -> native Toast. */
@@ -2107,8 +2216,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void httpCancelAll() {
-            cancelApkDownloadInternal();
-        cancelAllHttpInternal();
+            cancelAllHttpInternal();
         }
 
         @JavascriptInterface
@@ -2648,10 +2756,10 @@ public class MainActivity extends Activity {
             }
         }
 
-        // ================= v4.0.16 Native Capabilities Bridge =================
+        // ================= v4.0.17 Native Capabilities Bridge =================
         @JavascriptInterface
         public int getNativeApiLevel() {
-            return 4016;
+            return 4017;
         }
 
         @JavascriptInterface
@@ -3243,11 +3351,12 @@ public class MainActivity extends Activity {
                 return;
             }
             cancelApkDownloadInternal();
+            final int mySeq = apkDlSeq.incrementAndGet();
             apkDlCancelled.set(false);
             pool.execute(new Runnable() {
                 @Override
                 public void run() {
-                    runApkDownloadAndInstall(url.trim(), expectedSha256 == null ? "" : expectedSha256.trim(), cb);
+                    runApkDownloadAndInstall(url.trim(), expectedSha256 == null ? "" : expectedSha256.trim(), cb, mySeq);
                 }
             });
         }
@@ -3324,7 +3433,7 @@ public class MainActivity extends Activity {
                 return Build.VERSION.SDK_INT >= 28 ? cur.getLongVersionCode() : cur.versionCode;
             }
         } catch (Exception ignored) {}
-        return 4016L;
+        return 4017L;
     }
 
     @SuppressWarnings("deprecation")
@@ -3371,8 +3480,8 @@ public class MainActivity extends Activity {
             }
             String installedSig = getInstalledSigningSha256();
             String archiveSig = extractCertSha256(pi);
-            if (installedSig.length() > 0 && archiveSig.length() > 0 && !installedSig.equalsIgnoreCase(archiveSig)) {
-                res.put("error", "安装包签名证书与当前应用不一致，已拦截安装");
+            if (installedSig.length() > 0 && (archiveSig.length() == 0 || !installedSig.equalsIgnoreCase(archiveSig))) {
+                res.put("error", "安装包签名证书缺失或与当前应用不一致，已拦截安装");
                 return res;
             }
             long vc = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
@@ -3431,17 +3540,14 @@ public class MainActivity extends Activity {
 
     private void cancelApkDownloadInternal() {
         apkDlCancelled.set(true);
+        apkDlSeq.incrementAndGet();
         HttpURLConnection c = activeApkDlConn.getAndSet(null);
         if (c != null) {
             try { c.disconnect(); } catch (Exception ignored) {}
         }
-        try {
-            File part = ApkUpdateProvider.getPartFile(this);
-            if (part.exists()) part.delete();
-        } catch (Exception ignored) {}
     }
 
-    private void runApkDownloadAndInstall(final String startUrl, final String expectedSha256, final String cbId) {
+    private void runApkDownloadAndInstall(final String startUrl, final String expectedSha256, final String cbId, final int mySeq) {
         HttpURLConnection conn = null;
         File partFile = ApkUpdateProvider.getPartFile(this);
         File apkFile = ApkUpdateProvider.getApkFile(this);
@@ -3457,7 +3563,7 @@ public class MainActivity extends Activity {
             String curUrl = startUrl;
             int status = 0;
             for (int hop = 0; hop < 6; hop++) {
-                if (apkDlCancelled.get()) {
+                if (apkDlCancelled.get() || apkDlSeq.get() != mySeq) {
                     JSONObject cMsg = new JSONObject();
                     cMsg.put("phase", "cancelled");
                     deliverUpdateProgress(cbId, cMsg);
@@ -3479,7 +3585,7 @@ public class MainActivity extends Activity {
                 status = conn.getResponseCode();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String loc = conn.getHeaderField("Location");
-                    activeApkDlConn.set(null);
+                    activeApkDlConn.compareAndSet(conn, null);
                     try { conn.disconnect(); } catch (Exception ignored) {}
                     conn = null;
                     if (loc == null || loc.length() == 0) {
@@ -3507,7 +3613,7 @@ public class MainActivity extends Activity {
                 byte[] buf = new byte[16384];
                 int n;
                 while ((n = is.read(buf)) != -1) {
-                    if (apkDlCancelled.get()) {
+                    if (apkDlCancelled.get() || apkDlSeq.get() != mySeq) {
                         JSONObject cMsg = new JSONObject();
                         cMsg.put("phase", "cancelled");
                         deliverUpdateProgress(cbId, cMsg);
@@ -3539,8 +3645,8 @@ public class MainActivity extends Activity {
                 try { fos.close(); } catch (Exception ignored) {}
                 try { is.close(); } catch (Exception ignored) {}
             }
-            if (apkDlCancelled.get()) {
-                if (partFile.exists()) partFile.delete();
+            if (apkDlCancelled.get() || apkDlSeq.get() != mySeq) {
+                if (apkDlSeq.get() == mySeq && partFile.exists()) partFile.delete();
                 JSONObject cMsg = new JSONObject();
                 cMsg.put("phase", "cancelled");
                 deliverUpdateProgress(cbId, cMsg);
@@ -3577,8 +3683,14 @@ public class MainActivity extends Activity {
                 }
             });
         } catch (Exception e) {
-            try { if (partFile.exists()) partFile.delete(); } catch (Exception ignored) {}
-            if (!apkDlCancelled.get()) {
+            if (apkDlSeq.get() == mySeq) {
+                try { if (partFile.exists()) partFile.delete(); } catch (Exception ignored) {}
+            }
+            if (apkDlCancelled.get() || apkDlSeq.get() != mySeq) {
+                JSONObject cMsg = new JSONObject();
+                try { cMsg.put("phase", "cancelled"); } catch (Exception ignored) {}
+                deliverUpdateProgress(cbId, cMsg);
+            } else {
                 MirrorNativeKit.appendDiagLogEx(this, "WARN", "update", startUrl, 0,
                         "更新包下载失败: " + MirrorNativeKit.formatThrowableBrief(e), false);
                 JSONObject err = new JSONObject();
@@ -3589,7 +3701,7 @@ public class MainActivity extends Activity {
                 deliverUpdateProgress(cbId, err);
             }
         } finally {
-            activeApkDlConn.set(null);
+            activeApkDlConn.compareAndSet(conn, null);
             if (conn != null) {
                 try { conn.disconnect(); } catch (Exception ignored) {}
             }
@@ -4425,6 +4537,11 @@ public class MainActivity extends Activity {
                 String ckr = data.getStringExtra(LoginActivity.RESULT_CK_RESULT);
                 if (ckr != null && ckr.length() > 0) {
                     try { res.put("ckResult", new JSONObject(ckr)); }
+                    catch (Exception ignored) {}
+                }
+                String lsSnap = data.getStringExtra(LoginActivity.RESULT_LS_SNAP);
+                if (lsSnap != null && lsSnap.length() > 0) {
+                    try { res.put("lsSnap", new JSONObject(lsSnap)); }
                     catch (Exception ignored) {}
                 }
             }

@@ -21,7 +21,7 @@
     --card2: #f2f4fb;
     --ink: #181a2a;
     --sub: #5e647b;
-    --dim: #8e95ae;
+    --dim: #6b728c;
     --hair: rgba(24, 26, 42, .085);
     --hair2: rgba(24, 26, 42, .055);
     --blue: #5b5cf6;
@@ -69,7 +69,7 @@
     --card2: #1e2638;
     --ink: #f2f6ff;
     --sub: #9aa6c0;
-    --dim: #667391;
+    --dim: #8896b8;
     --hair: rgba(148, 175, 235, .13);
     --hair2: rgba(148, 175, 235, .085);
     --blue: #00e5b0;
@@ -430,12 +430,13 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, .10), 0 0 0 .5px rgba(0, 0, 0, .04);
     pointer-events: none;
   }
-  html.dark .seg-thumb { background: #2c2c2e; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+  html.dark .seg-thumb { background: #253047; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
   .seg-btn {
     position: relative; z-index: 1; height: 30px; padding: 0 6px;
     border: none; background: transparent; color: var(--sub);
     font-family: inherit; font-size: 12px; font-weight: 600;
     cursor: pointer; white-space: nowrap; text-align: center;
+    overflow: hidden; text-overflow: ellipsis;
   }
   .seg-btn::after { content: ""; position: absolute; left: 0; right: 0; top: -7px; bottom: -7px; }
   .seg-btn.on { color: var(--ink); }
@@ -529,6 +530,7 @@
     background: var(--amber-bg); color: var(--amber);
     font-family: var(--mono); font-size: 11px; font-weight: 700;
   }
+  .tool-badge.ok { background: var(--livebg); color: var(--green); }
 
   .auto-row {
     min-height: 60px; padding: 12px 15px; background: var(--card);
@@ -809,8 +811,10 @@
   .sess-row .v.warn { color: var(--amber); font-weight: 600; }
   .sess-row .v.err { color: var(--red); font-weight: 600; }
   .sess-row .v.pending { color: var(--dim); }
-  .sess-row.link-row, .sess-row.model-row { min-height: 54px; cursor: pointer; }
+  .sess-row.link-row, .sess-row.model-row { min-height: 54px; cursor: pointer; flex-wrap: nowrap; }
   .sess-row.link-row.pressing, .sess-row.model-row.pressing { background: var(--bg-sub); }
+  html.dark .sess-row.link-row.pressing, html.dark .sess-row.model-row.pressing { background: var(--card2); }
+  .sess-row.key-copy-row { border-top: none !important; padding-top: 2px; }
   .sess-row .chev { font-size: 17px; color: var(--dim); }
 
   .sess-row.sess-tokens { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 15px; }
@@ -847,7 +851,8 @@
   .dock-btn:disabled { opacity: .45; cursor: default; }
   .dock-btn.primary { flex: 1.4; background: var(--blue); border-color: transparent; color: var(--on-accent); }
   .dock-btn.done { flex: 1.4; background: var(--livebg); border-color: transparent; color: var(--green); }
-  .dock-btn.warn { flex: 1.4; background: #e88900; border-color: transparent; color: #fff; }
+  .dock-btn.warn { flex: 1.4; background: #c96a00; border-color: transparent; color: #fff; }
+  html.dark .dock-btn.warn { background: #ffb84d; color: #1f1400; }
 
   /* ================= 通用按钮 ================= */
   .btn {
@@ -977,7 +982,8 @@
   }
   .ck-row:last-child { border-bottom: none; }
   .ck-row.sub { padding-left: 14px; min-height: 44px; }
-  .ck-name { font-size: 14px; font-weight: 600; flex: none; }
+  .ck-name { font-size: 14px; font-weight: 600; flex: 0 1 auto; min-width: 0; max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ck-row.head .ck-name { max-width: none; }
   .ck-row.sub .ck-name { font-size: 12.5px; font-weight: 500; color: var(--sub); font-family: var(--mono); }
   .ck-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1; min-width: 0; }
   .ck-st { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1071,6 +1077,7 @@
   .kkey-add .btn { flex: none; padding: 0 15px; height: 44px; }
   .kkey-auto { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .kkey-auto .btn { flex: none; padding: 0 14px; min-height: 44px; height: 44px; font-size: 13px; }
+  #kAutoMsg { flex-basis: 100%; width: 100%; margin-top: 2px; }
 
   /* 顶部透字液态玻璃 Toast（基础布局，动效与玻璃由统一物理层接管） */
   #toast {
@@ -1243,7 +1250,10 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, .10), 0 0 0 .5px rgba(0, 0, 0, .04);
   }
   html.dark .auto-mode-bar .pill-seg-thumb {
-    background: #2c2c2e; box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+    background: #253047; box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+  }
+  @media (max-width: 380px) {
+    .theme-btn { padding: 0 8px; font-size: 11px; }
   }
   .pill-seg-thumb.anim {
     transition:
@@ -2388,7 +2398,7 @@
     background: var(--blue-soft); color: var(--blue);
   }
   .upd-badge.ok { background: var(--livebg); color: var(--green); }
-  .upd-badge.warn { background: rgba(255, 159, 10, .14); color: #d97706; }
+  .upd-badge.warn { background: var(--amber-bg); color: var(--amber); }
   .upd-notes {
     font-size: 12.5px; line-height: 1.55; color: var(--sub);
     white-space: pre-wrap; word-break: break-word;
@@ -2408,6 +2418,44 @@
     border-top: 1px solid var(--hair2); padding-top: 10px; margin-top: 4px;
     display: flex; flex-direction: column; gap: 10px;
   }
+  /* v4.0.17 统一可折叠高级/更多设置组件（44px 触控高度 + 自动箭头 + 状态胶囊） */
+  .adv-details {
+    border-radius: 12px; border: 1px solid var(--hair); background: var(--bg-sub);
+    overflow: hidden; margin-bottom: 12px;
+  }
+  html.dark .adv-details { background: var(--card2); }
+  .adv-details > summary.adv-summary {
+    list-style: none; min-height: 44px; padding: 0 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; user-select: none; font-size: 13.5px; font-weight: 600; color: var(--ink);
+  }
+  .adv-details > summary.adv-summary::-webkit-details-marker { display: none; }
+  .adv-sum-right { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--sub); }
+  .adv-sum-badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); }
+  .adv-sum-badge.warn { background: var(--amber-bg); color: var(--amber); }
+  .adv-chev { font-size: 15px; color: var(--dim); transition: transform .2s var(--ease-out); display: inline-block; }
+  .adv-details[open] > summary.adv-summary .adv-chev { transform: rotate(90deg); }
+  .adv-body { padding: 10px 13px 4px; border-top: 1px solid var(--hair2); background: var(--card); }
+  .detail-more-card {
+    margin-top: 10px; border-radius: 16px; border: 1px solid var(--hair); background: var(--card); overflow: hidden;
+  }
+  .detail-more-head {
+    width: 100%; min-height: 50px; padding: 0 15px; border: none; background: transparent; color: inherit;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; font-family: inherit;
+  }
+  .detail-more-head .k { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .detail-more-head .r { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .detail-more-head .sub-chip { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+  .detail-more-head .sub-chip.warn { color: var(--amber); font-weight: 600; }
+  .detail-more-head .chev { font-size: 16px; color: var(--dim); transition: transform .2s var(--ease-out); display: inline-block; }
+  .detail-more-card.open .detail-more-head .chev { transform: rotate(90deg); }
+  .detail-more-body { display: none; border-top: 1px solid var(--hair2); }
+  .detail-more-card.open .detail-more-body { display: block; }
+  #ckHubList .ck-row { flex-wrap: wrap; row-gap: 6px; }
+  #ckHubList .ck-main { flex: 1 1 180px; min-width: 0; }
+  #ckHubList .mo-ops { flex: 0 0 auto; margin-left: auto; }
+  html.dark .action-item.pressing { background: var(--card2); }
+  .switch-row.compact { min-height: 44px; }
 </style>
 </head>
 <body>
@@ -2506,23 +2554,12 @@
     <input id="fUrl" class="f-input" type="url" placeholder="https://example.com" autocomplete="off">
   </div>
   <div class="f-row">
-    <div class="f-label lab">签到页地址</div>
-    <input id="fCkPage" class="f-input" type="url" placeholder="可空，空＝按站型默认找" autocomplete="off">
-    <div class="f-cred-hint">留空则自动识别</div>
-  </div>
-  <div class="f-row">
     <div class="f-label lab">接入类型</div>
     <div class="chip-row" id="fTypeRow">
       <button type="button" class="chip" data-t="newapi" onclick="pickType('newapi')">常规令牌</button>
       <button type="button" class="chip" data-t="apikey" onclick="pickType('apikey')">仅密钥</button>
       <button type="button" class="chip" data-t="webview" onclick="pickType('webview')">网页登录</button>
     </div>
-  </div>
-  <div class="f-row" id="fWebRow">
-    <div class="f-label lab">网页登录取数</div>
-    <label class="switch-row"><input type="checkbox" id="fWebLogin"><span class="sw-tx">启用网页登录</span></label>
-    <!-- v2.4.0 去重：这里原有一句与下方 fWebview 几乎同字的 Web 登录
-         说明，同一表单说两遍（Q 追加审 P0）——删此处，收口到 fWebview 一处 -->
   </div>
   <div id="fNewApi">
     <div class="f-row">
@@ -2534,27 +2571,40 @@
       <div class="f-label lab">用户 ID</div>
       <input id="fUserId" class="f-input" type="text" inputmode="numeric" autocomplete="off">
     </div>
-    <!-- v2.4.0 去重（用户亲定）：API 密钥字段整项摘除——密钥全 App 只留
-         详情页「密钥与地址」一个入口（建站时也不收，建好后去详情页填）；
-         原 fApiKeyN（newapi 型）与下方 fApiKeyBox（apikey/webview 型）
-         两处字段一并删除，saveStation 不再读它们 -->
-  </div>
-  <div class="f-row" id="fBaseRow">
-    <div class="f-label lab">接口基址</div>
-    <input id="fBase" class="f-input" type="url" placeholder="留空 = 站点网址 + /v1" autocomplete="off">
-  </div>
-  <div class="f-row" id="fProxyRow">
-    <div class="f-label lab">网络代理分流（原生编译生效）</div>
-    <div class="chip-row four" id="fProxyChips">
-      <button type="button" class="chip on" data-pm="system" onclick="pickProxyMode('system')">跟随系统</button>
-      <button type="button" class="chip" data-pm="direct" onclick="pickProxyMode('direct')">直连</button>
-      <button type="button" class="chip" data-pm="http" onclick="pickProxyMode('http')">HTTP</button>
-      <button type="button" class="chip" data-pm="socks" onclick="pickProxyMode('socks')">SOCKS5</button>
-    </div>
-    <input id="fProxyAddr" class="f-input" type="text" style="margin-top:8px;display:none" placeholder="代理地址，如 127.0.0.1:7890" autocomplete="off">
-    <div class="f-cred-hint">作用于接口刷新、测速、后台同步与 WebDAV；网页登录窗跟随系统/代理软件全局分流</div>
   </div>
   <div id="fWebview" class="f-note">保存后在详情页点「登录」即可</div>
+  <details class="adv-details" id="editAdvDetails">
+    <summary class="adv-summary">
+      <span>高级选项</span>
+      <span class="adv-sum-right"><span id="editAdvBadge">代理 · 基址 · 签到页</span><span class="adv-chev">›</span></span>
+    </summary>
+    <div class="adv-body">
+      <div class="f-row" id="fWebRow">
+        <div class="f-label lab">网页登录取数</div>
+        <label class="switch-row"><input type="checkbox" id="fWebLogin"><span class="sw-tx">启用网页登录</span></label>
+      </div>
+      <div class="f-row">
+        <div class="f-label lab">签到页地址</div>
+        <input id="fCkPage" class="f-input" type="url" placeholder="可空，空＝按站型默认找" autocomplete="off">
+        <div class="f-cred-hint">留空则自动识别</div>
+      </div>
+      <div class="f-row" id="fBaseRow">
+        <div class="f-label lab">接口基址</div>
+        <input id="fBase" class="f-input" type="url" placeholder="留空 = 站点网址 + /v1" autocomplete="off">
+      </div>
+      <div class="f-row" id="fProxyRow">
+        <div class="f-label lab">网络代理分流</div>
+        <div class="chip-row four" id="fProxyChips">
+          <button type="button" class="chip on" data-pm="system" onclick="pickProxyMode('system')">跟随系统</button>
+          <button type="button" class="chip" data-pm="direct" onclick="pickProxyMode('direct')">直连</button>
+          <button type="button" class="chip" data-pm="http" onclick="pickProxyMode('http')">HTTP</button>
+          <button type="button" class="chip" data-pm="socks" onclick="pickProxyMode('socks')">SOCKS5</button>
+        </div>
+        <input id="fProxyAddr" class="f-input" type="text" style="margin-top:8px;display:none" placeholder="代理地址，如 127.0.0.1:7890" autocomplete="off">
+        <div class="f-cred-hint">作用于接口刷新、测速、后台同步与 WebDAV；网页登录窗跟随系统分流</div>
+      </div>
+    </div>
+  </details>
   </div>
   <div class="pop-foot">
     <div class="rename-actions">
@@ -2622,18 +2672,26 @@
       <div class="f-row f-row-sm">
         <input id="acctNewLabel" class="f-input" type="text" maxlength="20" placeholder="账号备注，如：小号 1 / 工作号" autocomplete="off">
       </div>
-      <div id="acctNewTokenWrap" style="display:none">
-        <div class="f-row f-row-sm">
-          <input id="acctNewToken" class="f-input" type="password" placeholder="可选：访问令牌（留空可后续登录）" autocomplete="off">
+      <details class="adv-details" id="acctAdvDetails">
+        <summary class="adv-summary">
+          <span>高级选项</span>
+          <span class="adv-sum-right"><span>令牌 · 换绑第三方登录态</span><span class="adv-chev">›</span></span>
+        </summary>
+        <div class="adv-body">
+          <div id="acctNewTokenWrap" style="display:none">
+            <div class="f-row f-row-sm">
+              <input id="acctNewToken" class="f-input" type="password" placeholder="可选：访问令牌（留空可后续登录）" autocomplete="off">
+            </div>
+            <div class="f-row f-row-sm">
+              <input id="acctNewUid" class="f-input" type="text" inputmode="numeric" placeholder="可选：用户 ID（与令牌同填）" autocomplete="off">
+            </div>
+          </div>
+          <div class="f-row f-row-sm" id="acctClearOAuthRow">
+            <label class="switch-row compact"><input type="checkbox" id="acctClearOAuth"><span class="sw-tx">同时清除第三方登录态（GitHub / LinuxDo / Google）</span></label>
+            <div class="f-cred-hint">当前站点的登录态与本地缓存会自动清除；若需换不同第三方账号登录请勾选此项</div>
+          </div>
         </div>
-        <div class="f-row f-row-sm">
-          <input id="acctNewUid" class="f-input" type="text" inputmode="numeric" placeholder="可选：用户 ID（与令牌同填）" autocomplete="off">
-        </div>
-      </div>
-      <div class="f-row f-row-sm" id="acctClearOAuthRow">
-        <label class="switch-row compact"><input type="checkbox" id="acctClearOAuth"><span class="sw-tx">同时清除第三方登录态（GitHub / LinuxDo / Google）</span></label>
-        <div class="f-cred-hint">当前站点的登录态与本地缓存会自动清除；若需换不同第三方账号登录请勾选此项</div>
-      </div>
+      </details>
       <div class="rename-actions">
         <button type="button" class="btn btn-ghost" onclick="addAccountFromSheet(false)">添加账号</button>
         <button type="button" class="btn btn-primary" id="acctAddLoginBtn" onclick="addAccountFromSheet(true)">添加并登录</button>
@@ -2648,45 +2706,53 @@
   <div class="pop-head"><div class="rename-title" id="ckCfgTitle">签到页与签到按钮</div><button class="mo-close" onclick="closeCkCfg()" aria-label="关闭">✕</button></div>
   <div class="pop-body">
     <div class="f-row">
-      <button type="button" class="btn btn-primary btn-block" onclick="pickCkPageManual()">打开站点 · 定位签到页</button>
-      <div class="f-cred-hint">进站后点顶部「选按钮」：单页直接点签到按钮；多级菜单请先点底部「+ 标记第 1 步 / 第 2 步…」依次展开菜单，最后点「✓ 选为签到按钮」点击签到按钮</div>
+      <button type="button" class="btn btn-primary btn-block" onclick="pickCkPageManual()">打开站点 · 可视化定位签到按钮</button>
+      <div class="f-cred-hint">单页直接点签到按钮；多级菜单点底部「+ 标记第 1 步 / 第 2 步…」再点签到按钮</div>
     </div>
     <div class="f-row">
       <div class="f-label lab">签到页地址</div>
       <input id="ckCfgUrl" class="f-input" type="url" placeholder="可空＝自动发现；支持路径如 /welfare 或完整网址" autocomplete="off">
     </div>
     <div class="f-row">
-      <div class="f-label lab">前置菜单步骤（二级/多级菜单，可选）</div>
-      <input id="ckCfgSteps" class="f-input" type="text" maxlength="260" placeholder="可空；定位时自动录制，也可手填如：福利中心 → 每日签到" autocomplete="off">
-      <div class="f-cred-hint" id="ckCfgStepsHint">最多 4 步，多步用 → 或 | 分隔，支持菜单文字或 CSS 选择器；未填时也会自动展开折叠侧边栏与二级菜单</div>
-    </div>
-    <div class="f-row">
-      <div class="f-label lab">签到按钮文字或选择器</div>
-      <input id="ckCfgBtn" class="f-input" type="text" maxlength="80" placeholder="可选，如：立即领取 / 每日打卡 / #checkin-btn" autocomplete="off">
-      <div class="f-cred-hint" id="ckCfgBtnHint">支持按钮文字或网页选择器</div>
-    </div>
-    <div class="f-row">
-      <div class="f-label lab">直调签到接口（自动记录 / 可手填）</div>
-      <input id="ckCfgApi" class="f-input" type="url" placeholder="可空；签到成功后自动记录，或手填接口地址" autocomplete="off">
-      <div class="f-cred-hint" id="ckCfgApiHint">后续签到优先 1 秒直调该接口，失败时自动降级回页面穿透点击</div>
-    </div>
-    <div class="f-row">
-      <div class="f-label lab">重登型签到</div>
-      <label class="switch-row"><input type="checkbox" id="ckCfgRelogin"><span class="sw-tx">自动退出并重新登录 GitHub 完成签到</span></label>
-      <div class="f-cred-hint">适用于 AgentRouter 等需要重新登录 GitHub 才发放每日额度的中转站</div>
-    </div>
-    <div class="f-row">
-      <div class="f-label lab">安全验证型签到</div>
-      <label class="switch-row"><input type="checkbox" id="ckCfgVisible"><span class="sw-tx">签到时打开页面等待安全验证自动通过</span></label>
-      <div class="f-cred-hint">适用于橘子、AIcodex 等需要展开安全验证框、等几秒自动通过的站点（自动识别后也会记住）</div>
-    </div>
-    <div class="f-row">
       <button type="button" class="btn btn-soft btn-block" id="ckCfgTestBtn" onclick="testCkCfgTrigger()">检测能否正常触发签到</button>
       <div class="ck-trig-box" id="ckCfgTestMsg"></div>
     </div>
-    <div class="f-row f-row-tight">
-      <button type="button" class="btn btn-ghost btn-block" onclick="resetCkCfg()">清除自定义 · 恢复自动发现</button>
-    </div>
+    <details class="adv-details" id="ckCfgAdvDetails">
+      <summary class="adv-summary">
+        <span>高级选项</span>
+        <span class="adv-sum-right"><span id="ckCfgAdvBadge">路径 · 按钮 · 接口 · 模式</span><span class="adv-chev">›</span></span>
+      </summary>
+      <div class="adv-body">
+        <div class="f-row">
+          <div class="f-label lab">前置菜单步骤（二级/多级菜单，可选）</div>
+          <input id="ckCfgSteps" class="f-input" type="text" maxlength="260" placeholder="可空；定位时自动录制，也可手填如：福利中心 → 每日签到" autocomplete="off">
+          <div class="f-cred-hint" id="ckCfgStepsHint">最多 4 步，多步用 → 或 | 分隔，支持菜单文字或 CSS 选择器；未填时也会自动展开折叠侧边栏与二级菜单</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label lab">签到按钮文字或选择器</div>
+          <input id="ckCfgBtn" class="f-input" type="text" maxlength="80" placeholder="可选，如：立即领取 / 每日打卡 / #checkin-btn" autocomplete="off">
+          <div class="f-cred-hint" id="ckCfgBtnHint">支持按钮文字或网页选择器</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label lab">直调签到接口（自动记录 / 可手填）</div>
+          <input id="ckCfgApi" class="f-input" type="url" placeholder="可空；签到成功后自动记录，或手填接口地址" autocomplete="off">
+          <div class="f-cred-hint" id="ckCfgApiHint">后续签到优先 1 秒直调该接口，失败时自动降级回页面穿透点击</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label lab">重登型签到</div>
+          <label class="switch-row"><input type="checkbox" id="ckCfgRelogin"><span class="sw-tx">自动退出并重新登录 GitHub 完成签到</span></label>
+          <div class="f-cred-hint">适用于 AgentRouter 等需要重新登录 GitHub 才发放每日额度的中转站</div>
+        </div>
+        <div class="f-row">
+          <div class="f-label lab">安全验证型签到</div>
+          <label class="switch-row"><input type="checkbox" id="ckCfgVisible"><span class="sw-tx">签到时打开页面等待安全验证自动通过</span></label>
+          <div class="f-cred-hint">适用于需要展开安全验证框、等几秒自动通过的站点（自动识别后也会记住）</div>
+        </div>
+        <div class="f-row f-row-tight" id="ckCfgResetRow">
+          <button type="button" class="btn btn-ghost btn-block" onclick="resetCkCfg()">清除自定义 · 恢复自动发现</button>
+        </div>
+      </div>
+    </details>
   </div>
   <div class="pop-foot">
     <div class="rename-actions">
@@ -2705,11 +2771,11 @@
   <div class="pop-body">
   <div class="f-row">
     <div class="f-label lab">账号</div>
-    <input id="pwUser" class="f-input" type="text" autocomplete="off">
+    <input id="pwUser" class="f-input" type="text" placeholder="用户名 / 邮箱" autocomplete="off">
   </div>
   <div class="f-row">
     <div class="f-label lab">密码</div>
-    <input id="pwPass" class="f-input" type="password" autocomplete="off">
+    <input id="pwPass" class="f-input" type="password" placeholder="登录密码" autocomplete="off">
     <div class="f-cred-hint" id="pwHint">掉线时自动填表重登</div>
   </div>
   <div class="f-row f-row-tight" id="pwDelRow" style="display:none">
@@ -3128,7 +3194,7 @@
   <div class="pop-body">
     <div class="upd-card">
       <div class="upd-head-row">
-        <div class="upd-ver" id="updCurVer">当前 v4.0.16</div>
+        <div class="upd-ver" id="updCurVer">当前 v4.0.17</div>
         <span class="upd-badge" id="updStatusBadge">未检查</span>
       </div>
       <div class="f-cred-hint" id="updMetaLine">自动检测官方 GitHub 最新版，一键下载校验并拉起系统覆盖安装</div>
@@ -3147,15 +3213,20 @@
       <div class="f-row">
         <label class="switch-row compact"><input type="checkbox" id="updAutoCheck" checked onchange="saveUpdateSettingsAndCheck(true)"><span class="sw-tx">启动时每日静默检查一次新版本</span></label>
       </div>
-      <details class="upd-more" id="updMoreBox">
-        <summary class="f-cred-hint" style="cursor:pointer;user-select:none;padding:4px 0">网络加速选项（可选 · 如直连慢可填镜像）</summary>
-        <div class="f-row" style="margin-top:8px">
-          <div class="f-label lab">下载加速镜像前缀（留空直连）</div>
-          <input id="updMirrorInput" class="f-input" type="url" placeholder="例如 https://ghfast.top/" autocomplete="off">
-          <div class="f-cred-hint">下载完成后自动校验 SHA-256、包名与签名证书一致性，安全覆盖升级</div>
-        </div>
-        <div class="f-row">
-          <button type="button" class="btn btn-soft btn-block" onclick="saveUpdateSettingsAndCheck(false)">保存加速镜像</button>
+      <details class="adv-details upd-more" id="updMoreBox">
+        <summary class="adv-summary">
+          <span>网络加速选项</span>
+          <span class="adv-sum-right"><span>可选 · 直连慢可填镜像</span><span class="adv-chev">›</span></span>
+        </summary>
+        <div class="adv-body">
+          <div class="f-row">
+            <div class="f-label lab">下载加速镜像前缀（留空直连）</div>
+            <input id="updMirrorInput" class="f-input" type="url" placeholder="例如 https://ghfast.top/" autocomplete="off">
+            <div class="f-cred-hint">下载完成后自动校验 SHA-256、包名与签名证书一致性，安全覆盖升级</div>
+          </div>
+          <div class="f-row">
+            <button type="button" class="btn btn-soft btn-block" onclick="saveUpdateSettingsAndCheck(false)">保存加速镜像</button>
+          </div>
         </div>
       </details>
     </div>
@@ -3214,8 +3285,8 @@
      ================================================================ */
 
   /* ---------- 原生桥：页面侧封装 ---------- */
-  var APP_VERSION = 'v4.0.16';
-  var APP_VERSION_CODE = 4016;
+  var APP_VERSION = 'v4.0.17';
+  var APP_VERSION_CODE = 4017;
   var _uidSeq = 0;
   function genUniqueId(prefix) {
     _uidSeq = (_uidSeq + 1) % 1000000;
@@ -3402,23 +3473,46 @@
       });
     }
   }
+  function stationSessionOrigins(st) {
+    var out = [];
+    if (!st) return out;
+    function addO(u) {
+      var o = originOf(u);
+      if (o && out.indexOf(o) < 0) out.push(o);
+    }
+    addO(st.siteUrl);
+    if (st.apiHost) addO(st.apiHost);
+    if (st.apiBase) addO(upHttps(st.apiBase));
+    if (st.webUrl) addO(st.webUrl);
+    return out;
+  }
   function switchNativeAcctSession(st) {
     if (!st || !window.MuseBridge || typeof MuseBridge.acctSessionSwitch !== 'function') return;
     var ak = acctKeyOf(st);
-    var org = siteOrigin(st);
-    if (org) { try { MuseBridge.acctSessionSwitch(org, ak); } catch (e) {} }
-    if (st.apiHost && originOf(st.apiHost) && originOf(st.apiHost) !== org) {
-      try { MuseBridge.acctSessionSwitch(originOf(st.apiHost), ak); } catch (e) {}
-    }
+    stationSessionOrigins(st).forEach(function (org) {
+      try { MuseBridge.acctSessionSwitch(org, ak); } catch (e) {}
+    });
   }
   function saveNativeAcctSession(st) {
     if (!st || !window.MuseBridge || typeof MuseBridge.acctSessionSave !== 'function') return;
     var ak = acctKeyOf(st);
-    var org = siteOrigin(st);
-    if (org) { try { MuseBridge.acctSessionSave(org, ak); } catch (e) {} }
-    if (st.apiHost && originOf(st.apiHost) && originOf(st.apiHost) !== org) {
-      try { MuseBridge.acctSessionSave(originOf(st.apiHost), ak); } catch (e) {}
-    }
+    stationSessionOrigins(st).forEach(function (org) {
+      try { MuseBridge.acctSessionSave(org, ak); } catch (e) {}
+    });
+  }
+  function prepareBlankNativeAcctSession(st) {
+    if (!st || !window.MuseBridge || typeof MuseBridge.acctSessionPrepareBlank !== 'function') return;
+    var ak = acctKeyOf(st);
+    stationSessionOrigins(st).forEach(function (org) {
+      try { MuseBridge.acctSessionPrepareBlank(org, ak); } catch (e) {}
+    });
+  }
+  function clearNativeAcctSessionAllOrigins(st, akOverride) {
+    if (!st || !window.MuseBridge || typeof MuseBridge.acctSessionClear !== 'function') return;
+    var ak = akOverride || acctKeyOf(st);
+    stationSessionOrigins(st).forEach(function (org) {
+      try { MuseBridge.acctSessionClear(org, ak); } catch (e) {}
+    });
   }
   function openWebNative(url, mode, title, hint, acctKey) {
     var id = 'wb' + (++webSeq);
@@ -3737,15 +3831,8 @@
   }
   function clearOriginCookies(st) {
     if (!st || !window.MuseBridge || typeof MuseBridge.clearSessionFor !== 'function') return;
-    var origins = [];
-    function addO(u) {
-      var o = originOf(u);
-      if (o && origins.indexOf(o) < 0) origins.push(o);
-    }
-    addO(st.siteUrl);
-    if (st.apiHost) addO(st.apiHost);
-    if (st.apiBase) addO(upHttps(st.apiBase));
-    var subPaths = ['', '/api', '/api/user', '/api/v1', '/auth', '/oauth', '/console', '/login'];
+    var origins = stationSessionOrigins(st);
+    var subPaths = ['', '/api', '/api/user', '/api/v1', '/v2', '/auth', '/oauth', '/oauth2', '/console', '/panel', '/user', '/keys', '/tokens', '/checkin', '/login', '/sub2'];
     origins.forEach(function (org) {
       subPaths.forEach(function (sp) {
         try { MuseBridge.clearSessionFor(org + sp); } catch (e) {}
@@ -5205,7 +5292,7 @@ function isAnyModalOpen() {
     'renameSheet', 'keySheet', 'connOverlay', 'keysOverlay', 'ckCfgSheet',
     'ckHubOverlay', 'acctSheet', 'pwSheet', 'menuSheet', 'backupSheet', 'ckLedgerOverlay',
     'modelsBatchOverlay', 'ckModeSheet', 'reloginOverlay',
-    'latOverlay', 'webdavSheet', 'bgSyncSheet', 'diagOverlay'];
+    'latOverlay', 'webdavSheet', 'bgSyncSheet', 'diagOverlay', 'updateSheet'];
   for (var i = 0; i < ids.length; i++) {
     var el = document.getElementById(ids[i]);
     if (el && el.classList.contains('open')) return true;
@@ -5490,6 +5577,7 @@ function buildMini(st, pageIdx) {
     if (st.state === 'needlogin') ckPill = '<span class="mini-pill warn">需重登</span>';
     else if (checkinToday(st)) ckPill = '<span class="mini-pill ok">已签</span>';
     else if (st.checkin === 'todo' || st.checkin === 'done') ckPill = '<span class="mini-pill">待签</span>';
+    if (connPill && ckPill) { ckPill = connPill; connPill = ''; }
   }
   var bal = d.balance == null
     ? '<div class="m-bal">—</div>'
@@ -6598,8 +6686,8 @@ function buildTools() {
         '<label class="ar-sw"><input type="checkbox" id="hapticToggle" onchange="toggleHaptics(this.checked)"' +
         (hapticEnabled ? ' checked' : '') + '></label></div>' +
       '<div id="lockRow" class="auto-row"><div class="ar-main">' +
-        '<div class="ar-tx">指纹 / 面容应用锁</div>' +
-        '<div class="ar-state" id="lockRowState">' + (lockMode === 'launch' ? '启动时验证身份' : (lockMode === 'sensitive' ? '复制密钥与导出备份时验证' : '未开启')) + '</div></div>' +
+        '<div class="ar-tx">应用锁</div>' +
+        '<div class="ar-state" id="lockRowState">' + (lockMode === 'launch' ? '指纹/面容 · 启动时验证' : (lockMode === 'sensitive' ? '指纹/面容 · 敏感操作验证' : '指纹/面容 · 未开启')) + '</div></div>' +
         '<div class="theme-seg" id="lockSeg">' +
           '<div class="pill-seg-thumb"></div>' +
           '<button type="button" class="theme-btn' + (lockMode === 'off' ? ' on' : '') + '" data-val="off" onclick="setAppLockMode(\'off\')">关</button>' +
@@ -6711,7 +6799,7 @@ function buildDetailInner(st) {
   if (st.models && st.models.length) {
     rowsCfg += '<div class="sess-row model-row" onclick="openModels(\'' + st.id + '\')">' +
       '<span class="k">模型列表</span>' +
-      '<span class="v ok">' + st.models.length + ' 个<span class="chev">›</span></span></div>';
+      '<span class="v ok"><span class="v-text">' + st.models.length + ' 个</span><span class="chev">›</span></span></div>';
   } else {
     rowsCfg += '<div class="sess-row model-row" onclick="pullModelsOne(\'' + st.id + '\')">' +
       '<span class="k">模型列表</span>' +
@@ -6726,13 +6814,6 @@ function buildDetailInner(st) {
   var cred0 = getCred(st);
   var rawWebUrl = stationWebUrl(st);
   var safeWebUrl = /^https?:\/\//i.test(rawWebUrl) ? rawWebUrl : '#';
-  rowsCfg += '<a class="sess-row link-row off-link" href="' + esc(safeWebUrl) + '" target="_blank" rel="noopener">' +
-    '<span class="k">官方网站</span>' +
-    '<span class="v"><span class="v-text">' + esc(hostOf(st.siteUrl)) + '</span><span class="chev">›</span></span></a>';
-  var acctRowText = isMulti ? ((actA.label || '主号') + ' · 共 ' + accts.length + ' 个') : ((actA.label || '主号') + ' · 添加账号');
-  rowsCfg += '<div class="sess-row link-row acct-link" onclick="openAcctSheet(\'' + st.id + '\')">' +
-    '<span class="k">多账号管理</span>' +
-    '<span class="v"><span class="v-text">' + esc(acctRowText) + '</span><span class="chev">›</span></span></div>';
   rowsCfg += '<div class="sess-row link-row key-link" onclick="openKeyEdit(\'' + st.id + '\')">' +
     '<span class="k">密钥与地址</span>' +
     '<span class="v"><span class="v-text">' + esc(keyStateText(cred0)) + '</span><span class="chev">›</span></span></div>';
@@ -6743,6 +6824,7 @@ function buildDetailInner(st) {
       '<button type="button" class="key-copy-btn" onclick="copyStationKeyAndBase(\'' + st.id + '\')"><span>密钥+地址</span></button>' +
     '</div>';
   }
+  var rowsMore = '';
   var ckDiag = st.ckTriggerDiag;
   var ckStepN = hasCkSteps(st) ? st.ckSteps.length : 0;
   var pickedBtnTag = st.ckBtnText ? ('按钮「' + String(st.ckBtnText).slice(0, 10) + '」' + (ckStepN ? ('(' + ckStepN + '步)') : ''))
@@ -6762,14 +6844,27 @@ function buildDetailInner(st) {
       ckCfgCls = ' warn';
     }
   }
-  rowsCfg += '<div class="sess-row link-row ckcfg-link" onclick="openCkCfg(\'' + st.id + '\')">' +
+  rowsMore += '<div class="sess-row link-row ckcfg-link" onclick="openCkCfg(\'' + st.id + '\')">' +
     '<span class="k">签到页与按钮</span>' +
     '<span class="v' + ckCfgCls + '"><span class="v-text">' + esc(ckCfgLabel) + '</span><span class="chev">›</span></span></div>';
   if (st.webLogin) {
-    rowsCfg += '<div class="sess-row link-row pw-link" onclick="openPwEdit(\'' + st.id + '\')">' +
+    rowsMore += '<div class="sess-row link-row pw-link" onclick="openPwEdit(\'' + st.id + '\')">' +
       '<span class="k">自动重登密码</span>' +
       '<span class="v"><span class="v-text">' + (st.hasPw ? '已保存' : '未设置') + '</span><span class="chev">›</span></span></div>';
   }
+  var acctRowText = isMulti ? ((actA.label || '主号') + ' · 共 ' + accts.length + ' 个') : ((actA.label || '主号') + ' · 添加账号');
+  rowsMore += '<div class="sess-row link-row acct-link" onclick="openAcctSheet(\'' + st.id + '\')">' +
+    '<span class="k">多账号管理</span>' +
+    '<span class="v"><span class="v-text">' + esc(acctRowText) + '</span><span class="chev">›</span></span></div>';
+  rowsMore += '<div class="sess-row link-row edit-link" onclick="openEdit(\'' + st.id + '\')">' +
+    '<span class="k">站点与代理配置</span>' +
+    '<span class="v"><span class="v-text">' + ((st.proxy && st.proxy.mode && st.proxy.mode !== 'system') ? ('代理 ' + st.proxy.mode.toUpperCase()) : '默认') + '</span><span class="chev">›</span></span></div>';
+  rowsMore += '<a class="sess-row link-row off-link" href="' + esc(safeWebUrl) + '" target="_blank" rel="noopener">' +
+    '<span class="k">官方网站</span>' +
+    '<span class="v"><span class="v-text">' + esc(hostOf(st.siteUrl)) + '</span><span class="chev">›</span></span></a>';
+  var moreWarn = !!(ckDiag && ckDiag.at && !ckDiag.ok);
+  var moreSummary = moreWarn ? '签到触发异常' : (st.hasPw ? '签到 · 密码已存 · 账号 · 代理' : '签到 · 密码 · 账号 · 代理 · 官网');
+  var moreOpen = !!(typeof detailMoreOpen !== 'undefined' && detailMoreOpen[st.id]);
 
   var note = noteFor(st);
   var extraNotes = '';
@@ -6789,10 +6884,10 @@ function buildDetailInner(st) {
   if (!hasReloginBlock && st.webLogin && !(cred0 && (cred0.sessionOk || cred0.webToken))) {
     guideHtml = '<button type="button" class="alert-banner site-link guide-link" onclick="doLogin(\'' + st.id + '\')"><span>先登录才能读数 · 去登录</span><span class="chev">›</span></button>';
   } else if (!hasReloginBlock && !keysOf(cred0).length) {
-    var goKeyFn = (st.webLogin && (cred0 && (cred0.sessionOk || cred0.webToken)) && hasWebBridge())
-      ? ('openStationKeyPage(\'' + st.id + '\')')
-      : ('openKeyEdit(\'' + st.id + '\')');
-    guideHtml = '<button type="button" class="alert-banner blue site-link guide-link" onclick="' + goKeyFn + '"><span>填密钥看模型与连通 · 去填</span><span class="chev">›</span></button>';
+    var canJumpKeyPage = !!(st.webLogin && (cred0 && (cred0.sessionOk || cred0.webToken)) && hasWebBridge());
+    var goKeyFn = canJumpKeyPage ? ('openStationKeyPage(\'' + st.id + '\')') : ('openKeyEdit(\'' + st.id + '\')');
+    var goKeyLabel = canJumpKeyPage ? '填密钥看模型与连通 · 去站内密钥页添加' : '填密钥看模型与连通 · 去填';
+    guideHtml = '<button type="button" class="alert-banner blue site-link guide-link" onclick="' + goKeyFn + '"><span>' + goKeyLabel + '</span><span class="chev">›</span></button>';
   }
 
   var lc0 = lastConnOf(cred0);
@@ -6858,6 +6953,13 @@ function buildDetailInner(st) {
       '<div id="detailBanner">' + bannerHtml + '</div>' +
       '<div class="d-card sess" id="detailRO">' + rowsRO + '</div>' +
       '<div class="d-card cfg-card" id="detailCfg">' + rowsCfg + '</div>' +
+      '<div class="detail-more-card' + (moreOpen ? ' open' : '') + '" id="detailMore">' +
+        '<button type="button" class="detail-more-head" onclick="toggleDetailMore(\'' + st.id + '\')">' +
+          '<span class="k">更多设置</span>' +
+          '<span class="r"><span class="sub-chip' + (moreWarn ? ' warn' : '') + '">' + esc(moreSummary) + '</span><span class="chev">›</span></span>' +
+        '</button>' +
+        '<div class="detail-more-body">' + rowsMore + '</div>' +
+      '</div>' +
       '<div id="detailNotes">' + (note ? '<div class="demo-note">' + esc(note) + '</div>' : '') + extraNotes + '</div>' +
     '</div>' +
     '<div class="detail-dock actions" id="detailDock">' +
@@ -7227,10 +7329,13 @@ function syncDetailInPlace(id) {
   var gwO = host.querySelector('#detailGridWrap'), gwN = tmp.querySelector('#detailGridWrap');
   if (gwO && gwN && gwO.innerHTML !== gwN.innerHTML) gwO.innerHTML = gwN.innerHTML;
 
-  ['detailBanner', 'detailRO', 'detailCfg', 'detailNotes', 'detailDock'].forEach(function (cid) {
+  ['detailBanner', 'detailRO', 'detailCfg', 'detailMore', 'detailNotes', 'detailDock'].forEach(function (cid) {
     var o = document.getElementById(cid), n = tmp.querySelector('#' + cid);
     if (o && n && o.innerHTML !== n.innerHTML) {
       o.innerHTML = n.innerHTML;
+    }
+    if (cid === 'detailMore' && o && n) {
+      o.className = n.className;
     }
   });
   setFinal(host);
@@ -9111,25 +9216,36 @@ function refreshUiSync() {
   async function fetchKeysViaCopyFlow(st) {
     if (!hasWebCopy()) return { kind: 'unavailable' };
     var urls = tokenPageCandidates(st);
-    for (var i = 0; i < urls.length; i++) {
-      var r = await webCopyKeyNative(urls[i]);
-      if (!r) return { kind: 'unavailable' };
-      if (r.login) return { kind: 'fail', why: '网页登录状态已失效', status: 401 };
-      if (r.ok && r.keys && r.keys.length) {
-        var fulls = [];
-        r.keys.forEach(function (k) {
-          if (isFullKey(k)) fulls.push(normalizeFetchedKey(k, 'newapi'));
-        });
-        if (fulls.length) return { kind: 'ok', keys: fulls, family: 'newapi', via: r.via || 'dom' };
-        return { kind: 'fail', why: '网页里捕获到的不是完整密钥' };
+    return await withOriginWebLock(siteOrigin(st), async function () {
+      switchNativeAcctSession(st);
+      await syncAcctWebStorage(st, getCred(st) || {}, { skipLock: true });
+      try {
+        for (var i = 0; i < urls.length; i++) {
+          var r = await webCopyKeyNative(urls[i]);
+          if (!r) return { kind: 'unavailable' };
+          if (r.login) return { kind: 'fail', why: '网页登录状态已失效', status: 401 };
+          if (r.ok && r.keys && r.keys.length) {
+            var fulls = [];
+            r.keys.forEach(function (k) {
+              if (isFullKey(k)) fulls.push(normalizeFetchedKey(k, 'newapi'));
+            });
+            if (fulls.length) return { kind: 'ok', keys: fulls, family: 'newapi', via: r.via || 'dom' };
+            return { kind: 'fail', why: '网页里捕获到的不是完整密钥' };
+          }
+          if (r.rows) {
+            /* 页找到了、行也在，就是没捕获到——页面形状对不上，如实失败 */
+            return { kind: 'fail', why: '令牌页找到了但没能捕获密钥' };
+          }
+          /* norows / timeout / error：这个路径不对，换下一个候选 */
+        }
+        return { kind: 'fail', why: '找不到令牌管理页' };
+      } finally {
+        if (st._isRunner && st._parentSt && st._parentSt.activeAcctId !== st._acctId) {
+          switchNativeAcctSession(st._parentSt);
+          try { await syncAcctWebStorage(st._parentSt, getCred(st._parentSt) || {}, { skipLock: true }); } catch (eR) {}
+        }
       }
-      if (r.rows) {
-        /* 页找到了、行也在，就是没捕获到——页面形状对不上，如实失败 */
-        return { kind: 'fail', why: '令牌页找到了但没能捕获密钥' };
-      }
-      /* norows / timeout / error：这个路径不对，换下一个候选 */
-    }
-    return { kind: 'fail', why: '找不到令牌管理页' };
+    });
   }
   /* ---------- v2.5.2 凭钥直查通路（四条钥通道） ----------
      现行「验钥＝拉模型＋探针、余额＝必须登录读 self/auth-me」
@@ -9854,20 +9970,24 @@ function refreshUiSync() {
   async function autoFetchKeysManual() {
     var st = keyEditingId ? byId(keyEditingId) : null;
     if (!st || autoKeyBusy) return;
+    var stId = st.id;
+    var actA = activeAcctOf(st);
+    var runner = makeAcctRunner(st, actA);
     autoKeyBusy = true;
     var btn = document.getElementById('kAutoBtn');
     var msg = document.getElementById('kAutoMsg');
     if (btn) btn.disabled = true;
     if (msg) msg.textContent = '正在用登录态读取密钥列表…';
     try {
-      var r = await autoFetchKeys(st);
-      noteAutoKeyResult(st, r);
+      var r = await autoFetchKeys(runner);
+      noteAutoKeyResult(runner, r);
+      if (byId(stId)) commitAcctRunner(runner);
       if (r.kind === 'ok') {
         if (r.added) {
           /* v2.5.0 互补（Q-②）：保存成功≠钥可用——入库后模型验证一把
              都没通过时必须追加如实提示，别让「已保存」先行误导（拿到的
              可能是二开/老版本站的非标准掩码，被误判成完整钥） */
-          var metaNow = keyMetaOf(getCred(st) || {});
+          var metaNow = keyMetaOf(getCred(runner) || {});
           var anyOk = metaNow.some(function (m) { return m && m.state === 'ok'; });
           if (msg) msg.textContent = anyOk
             ? '已获取 ' + r.added + ' 把密钥并保存，模型列表已按新密钥刷新'
@@ -9896,7 +10016,7 @@ function refreshUiSync() {
     autoKeyBusy = false;
     if (btn) btn.disabled = false;
     renderKeyList();
-    syncStationBgUi(st.id);
+    syncStationBgUi(stId);
   }
   /* ================= v2.5.1 一键获取密钥（总览手动按钮） =================
      把密钥弹层里的单站「自动获取」升成总览一键批量：逐站串行——
@@ -10862,8 +10982,14 @@ function renderKeysList() {
         __clearSess: '1'
       }, nativeSnap || {});
       if (cred.webToken) { pairs.auth_token = cred.webToken; pairs.token = cred.webToken; }
-      if (cred.webRefresh) pairs.refresh_token = cred.webRefresh;
+      if (cred.webAccessToken) pairs.access_token = cred.webAccessToken;
+      else if (cred.webToken) pairs.access_token = cred.webToken;
+      pairs.refresh_token = cred.webRefresh || '';
       if (cred.webUserRaw) { pairs.auth_user = cred.webUserRaw; pairs.user = cred.webUserRaw; }
+      else if (fam === 'newapi' && !pairs.user && (cred.webUserId || cred.userId)) {
+        var synthUid = cred.webUserId || cred.userId;
+        pairs.user = JSON.stringify({ id: Number(synthUid) || synthUid });
+      }
       if (hasNativeLsOnlyClear()) pairs.__clearLsOnly = '1';
       try { await Promise.race([webWriteLsNative(org + '/', pairs), sleepMs(4000)]); } catch (e) {}
     };
@@ -11037,6 +11163,25 @@ function renderKeysList() {
 
   var ckCfgId = null;
   var ckCfgStepsOrigStr = '';
+  function syncCkCfgAdvUi(st) {
+    var advDet = document.getElementById('ckCfgAdvDetails');
+    if (advDet) advDet.open = false;
+    var advN = 0;
+    if (st) {
+      if (hasCkSteps(st)) advN++;
+      if (st.ckBtnText || st.ckBtnSelector) advN++;
+      if (st.ckApi && st.ckApi.url) advN++;
+      if (isReloginCk(st)) advN++;
+      if (st.ckNeedVisible) advN++;
+    }
+    var advBadge = document.getElementById('ckCfgAdvBadge');
+    if (advBadge) advBadge.textContent = advN ? ('已配置 ' + advN + ' 项') : '路径 · 按钮 · 接口 · 模式';
+    var rstRow = document.getElementById('ckCfgResetRow');
+    if (rstRow) {
+      var hasCustom = !!(st && (st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st) || (st.ckApi && st.ckApi.url) || st.reloginCk || st.ckNeedVisible));
+      rstRow.style.display = hasCustom ? '' : 'none';
+    }
+  }
   function openCkCfg(id) {
     var st = byId(id);
     if (!st) return;
@@ -11081,6 +11226,7 @@ function renderKeysList() {
         hint.style.color = '';
       }
     }
+    syncCkCfgAdvUi(st);
     renderCkCfgTestBox(st.ckTriggerDiag || null, '');
     openSheet2('ckCfg');
   }
@@ -11198,6 +11344,9 @@ function renderKeysList() {
     saveStations();
     document.getElementById('ckCfgUrl').value = '';
     document.getElementById('ckCfgBtn').value = '';
+    var btnHint3 = document.getElementById('ckCfgBtnHint');
+    if (btnHint3) { btnHint3.textContent = '支持按钮文字或网页选择器'; btnHint3.style.color = ''; }
+    syncCkCfgAdvUi(st);
     renderCkCfgTestBox(null, '');
     if (!syncDetailInPlace(st.id)) renderAll(st.id);
     syncToolsBodyInPlace();
@@ -11208,8 +11357,11 @@ function renderKeysList() {
     if (!st) return;
     var startUrl = st.ckPage ? sub2CkPageUrl(st) : stationWebUrl(st);
     closeCkCfg();
-    switchNativeAcctSession(st);
-    var res = await openWebNative(startUrl, 'browse', st.name + ' · 定位签到页', null, acctKeyOf(st));
+    var res = await withOriginWebLock(siteOrigin(st), async function () {
+      switchNativeAcctSession(st);
+      await syncAcctWebStorage(st, getCred(st) || {}, { skipLock: true });
+      return await openWebNative(startUrl, 'browse', st.name + ' · 定位签到页', null, acctKeyOf(st));
+    });
     if (saveTaughtCkPage(st, res)) {
       var descP = describeTaughtCk(st, res);
       delete st.ckTriggerDiag;
@@ -11353,9 +11505,12 @@ function renderKeysList() {
     var st = byId(id);
     if (!st) return;
     closeCkHub();
-    switchNativeAcctSession(st);
     var startUrl = st.ckPage ? sub2CkPageUrl(st) : stationWebUrl(st);
-    var res = await openWebNative(startUrl, 'browse', st.name + ' · 定位签到页', null, acctKeyOf(st));
+    var res = await withOriginWebLock(siteOrigin(st), async function () {
+      switchNativeAcctSession(st);
+      await syncAcctWebStorage(st, getCred(st) || {}, { skipLock: true });
+      return await openWebNative(startUrl, 'browse', st.name + ' · 定位签到页', null, acctKeyOf(st));
+    });
     if (saveTaughtCkPage(st, res)) {
       var descH = describeTaughtCk(st, res);
       delete st.ckTriggerDiag;
@@ -11424,7 +11579,18 @@ function renderKeysList() {
         clearStationSession(vstC);
         if (byId(id)) commitAcctRunner(vstC);
         syncStationBgUi(id);
-        var lres = await openWebNative(siteOrigin(vstC) + '/login', 'login', acctDisplayName(st, actA) + ' · 重新登录', null, acctKeyOf(st, actA));
+        var lres = await withOriginWebLock(siteOrigin(vstC), async function () {
+          if (hasSameOriginPeer(vstC)) {
+            prepareBlankNativeAcctSession(vstC);
+            await clearSharedWebStorageOnly(vstC);
+          } else {
+            clearOriginCookies(vstC);
+            if (hasWebLs()) {
+              try { await Promise.race([webWriteLsNative(siteOrigin(vstC) + '/login', { __clearAll: '1' }), sleepMs(3500)]); } catch (eCl) {}
+            }
+          }
+          return await openWebNative(siteOrigin(vstC) + '/login', 'login', acctDisplayName(st, actA) + ' · 重新登录', null, acctKeyOf(st, actA));
+        });
         if (!byId(id)) return;
         if (lres && lres.ok) {
           var credA = getCred(vstC) || {};
@@ -11509,6 +11675,8 @@ function renderKeysList() {
       if (hasWebLs()) {
         try { webWriteLsNative(siteOrigin(st) + '/login', { __clearAll: '1' }); } catch (e) {}
       }
+    } else if (hasWebLs()) {
+      withOriginWebLock(siteOrigin(st), function () { return clearSharedWebStorageOnly(st); });
     }
     renderAll(id);
     tipMsg(isPeer && hasAcctVault ? '已退出当前账号 · 不影响同站其他账号' : '已退出登录 · 本机登录状态与缓存已清除');
@@ -11761,7 +11929,8 @@ function renderKeysList() {
     if (!autoRef.enabled) return false;
     if (document.hidden) return false;
     if (!autoRef.lastOkAt) return false; /* 还没有成功刷新过，不抢启动刷新的活 */
-    return Date.now() - autoRef.lastOkAt >= AUTO_REF_MS;
+    var lastT = Math.max(autoRef.lastOkAt || 0, autoRef.lastAutoAt || 0);
+    return Date.now() - lastT >= AUTO_REF_MS;
   }
   function autoRefTick() {
     syncAutoRefRow();
@@ -14966,8 +15135,11 @@ function renderConnList() {
   };
   async function prepareCleanRelogin(st) {
     var org = siteOrigin(st);
+    var akRl = acctKeyOf(st);
+    var isPeerRl = hasSameOriginPeer(st);
+    var hasVaultRl = !!(window.MuseBridge && typeof MuseBridge.acctSessionPrepareBlank === 'function');
     var c0 = getCred(st) || {};
-    if (c0.sessionOk || c0.webToken || c0.webAccessToken) {
+    if (!isPeerRl && (c0.sessionOk || c0.webToken || c0.webAccessToken)) {
       var lf = hasWebFetch() ? webFetch : sessionFetch;
       var lh = {};
       if (c0.webAccessToken) lh['Authorization'] = 'Bearer ' + c0.webAccessToken;
@@ -14984,65 +15156,77 @@ function renderConnList() {
         ]);
       } catch (e) {}
     }
-    var akRl = acctKeyOf(st);
-    var isPeerRl = hasSameOriginPeer(st);
-    var hasVaultRl = !!(window.MuseBridge && typeof MuseBridge.acctSessionPrepareBlank === 'function');
     clearStationSession(st, true);
     if (isPeerRl && hasVaultRl) {
-      try { MuseBridge.acctSessionPrepareBlank(org, akRl); } catch (e) {}
+      prepareBlankNativeAcctSession(st);
     } else {
       clearOriginCookies(st);
     }
     if (hasWebLs()) {
       try {
-        await Promise.race([
-          webWriteLsNative(org + '/login', { __clearAll: '1' }),
-          sleepMs(5000)
-        ]);
+        if (isPeerRl) {
+          await clearSharedWebStorageOnly(st);
+        } else {
+          await Promise.race([
+            webWriteLsNative(org + '/login', { __clearAll: '1' }),
+            sleepMs(5000)
+          ]);
+        }
       } catch (e) {}
     }
     if (isPeerRl && hasVaultRl) {
-      try { MuseBridge.acctSessionPrepareBlank(org, akRl); } catch (e) {}
+      prepareBlankNativeAcctSession(st);
     } else {
       clearOriginCookies(st);
     }
-    delete mergeUserByStation[acctKeyOf(st)];
-    delete probeHitsByStation[acctKeyOf(st)];
+    delete mergeUserByStation[akRl];
+    delete probeHitsByStation[akRl];
   }
   async function autoReloginStation(st) {
-    if (hasSameOriginPeer(st)) {
-      var akAr = acctKeyOf(st);
-      if (window.MuseBridge && typeof MuseBridge.acctSessionPrepareBlank === 'function') {
-        try { MuseBridge.acctSessionPrepareBlank(siteOrigin(st), akAr); } catch (e) {}
+    var isPeer = hasSameOriginPeer(st);
+    var lockRes = await withOriginWebLock(siteOrigin(st), async function () {
+      if (isPeer) {
+        prepareBlankNativeAcctSession(st);
+        await clearSharedWebStorageOnly(st);
       }
-      await clearSharedWebStorageOnly(st);
+      var res = await webLoginNative(siteOrigin(st) + '/login');
+      if (res && res.stage === 'done') {
+        var cred = Object.assign({}, getCred(st) || {});
+        var hitsArr = Array.isArray(res.hits) ? res.hits : [];
+        var viaVal = res.via || (res.bearer ? 'bearer' : 'cookie');
+        applyWebLoginResult(st, cred, {
+          ok: true,
+          token: res.token, refresh: res.refresh, user: res.user,
+          userId: res.userId,
+          probe: { bearer: res.bearer, userId: res.userId, user: res.user, via: viaVal, hits: hitsArr }
+        });
+        var dupAr = isPeer ? findDuplicateAccountMatch(st, st._acctId || activeAcctOf(st).id, cred, cred.webUserRaw || res.user) : null;
+        if (dupAr) {
+          delete probeHitsByStation[acctKeyOf(st)];
+          clearNativeAcctSessionAllOrigins(st);
+          await clearSharedWebStorageOnly(st);
+          return { stage: 'dup', dupName: dupAr };
+        }
+        setCred(st, cred);
+        saveNativeAcctSession(st);
+        saveNativeAcctLsSnapshot(st, cred);
+        st.note = null;
+        return { stage: 'done', res: res, hitsArr: hitsArr };
+      }
+      return { stage: 'fail', res: res };
+    });
+    if (lockRes && lockRes.stage === 'dup') {
+      st.reloginBlock = 'cross-account';
+      st.reloginBlockText = '自动登录命中「' + lockRes.dupName + '」，已拦截 · 请手动登录本账号';
+      st.reloginBlockDay = todayStr();
+      st.reloginBlockAt = Date.now();
+      st.lastFail = st.reloginBlockText;
+      saveStations();
+      return { ok: false, human: true, reason: 'cross-account' };
     }
-    var res = await webLoginNative(siteOrigin(st) + '/login');
-    if (res && res.stage === 'done') {
-      var cred = Object.assign({}, getCred(st) || {});
-      var hitsArr = Array.isArray(res.hits) ? res.hits : [];
-      var viaVal = res.via || (res.bearer ? 'bearer' : 'cookie');
-      applyWebLoginResult(st, cred, {
-        ok: true,
-        token: res.token, refresh: res.refresh, user: res.user,
-        userId: res.userId,
-        probe: { bearer: res.bearer, userId: res.userId, user: res.user, via: viaVal, hits: hitsArr }
-      });
-      var dupAr = hasSameOriginPeer(st) ? findDuplicateAccountMatch(st, st._acctId || activeAcctOf(st).id, cred, cred.webUserRaw || res.user) : null;
-      if (dupAr) {
-        delete probeHitsByStation[acctKeyOf(st)];
-        st.reloginBlock = 'cross-account';
-        st.reloginBlockText = '自动登录命中「' + dupAr + '」，已拦截 · 请手动登录本账号';
-        st.reloginBlockDay = todayStr();
-        st.reloginBlockAt = Date.now();
-        st.lastFail = st.reloginBlockText;
-        saveStations();
-        return { ok: false, human: true, reason: 'cross-account' };
-      }
-      setCred(st, cred);
-      saveNativeAcctSession(st);
-      saveNativeAcctLsSnapshot(st, cred);
-      st.note = null;
+    if (lockRes && lockRes.stage === 'done') {
+      var res = lockRes.res;
+      var hitsArr = lockRes.hitsArr || [];
       if (!hitsArr.length) await sleepMs(180);
       var r = await refreshStation(st, { fast: true });
       var credChk = getCred(st) || {};
@@ -15072,7 +15256,8 @@ function renderConnList() {
       saveStations();
       return { ok: false, reason: 'verify' };
     }
-    var reason = (res && res.reason) || 'unknown';
+    var failRes = lockRes ? lockRes.res : null;
+    var reason = (failRes && failRes.reason) || 'unknown';
     if (reason === 'skipped') return { ok: false, skipped: true, reason: 'skipped' };
     st.reloginBlock = reason;
     st.reloginBlockText = RELOGIN_REASON_TEXT[reason] || RELOGIN_REASON_TEXT.unknown;
@@ -15169,39 +15354,49 @@ function renderConnList() {
      成功口径与 autoReloginStation 完全一致——落凭据→真实回
      读→ok 才算恢复 */
   async function pwReloginStation(st) {
-    if (hasSameOriginPeer(st)) {
-      var akPw = acctKeyOf(st);
-      if (window.MuseBridge && typeof MuseBridge.acctSessionPrepareBlank === 'function') {
-        try { MuseBridge.acctSessionPrepareBlank(siteOrigin(st), akPw); } catch (e) {}
+    var isPeer = hasSameOriginPeer(st);
+    var lockRes = await withOriginWebLock(siteOrigin(st), async function () {
+      if (isPeer) {
+        prepareBlankNativeAcctSession(st);
+        await clearSharedWebStorageOnly(st);
       }
-      await clearSharedWebStorageOnly(st);
+      var res = await webLoginPwNative(siteOrigin(st) + '/login', pwVaultKey(st));
+      if (res && res.stage === 'done') {
+        var cred = Object.assign({}, getCred(st) || {});
+        var hitsArr = Array.isArray(res.hits) ? res.hits : [];
+        var viaVal = res.via || (res.bearer ? 'bearer' : 'cookie');
+        applyWebLoginResult(st, cred, {
+          ok: true,
+          token: res.token, refresh: res.refresh, user: res.user,
+          userId: res.userId,
+          probe: { bearer: res.bearer, userId: res.userId, user: res.user, via: viaVal, hits: hitsArr }
+        });
+        var dupPw = isPeer ? findDuplicateAccountMatch(st, st._acctId || activeAcctOf(st).id, cred, cred.webUserRaw || res.user) : null;
+        if (dupPw) {
+          delete probeHitsByStation[acctKeyOf(st)];
+          clearNativeAcctSessionAllOrigins(st);
+          await clearSharedWebStorageOnly(st);
+          return { stage: 'dup', dupName: dupPw };
+        }
+        setCred(st, cred);
+        saveNativeAcctSession(st);
+        saveNativeAcctLsSnapshot(st, cred);
+        st.note = null;
+        return { stage: 'done', res: res, hitsArr: hitsArr };
+      }
+      return { stage: 'fail', res: res };
+    });
+    if (lockRes && lockRes.stage === 'dup') {
+      st.reloginBlock = 'cross-account';
+      st.reloginBlockText = '密码重登命中「' + lockRes.dupName + '」，已拦截 · 请检查所存账号密码';
+      st.reloginBlockDay = todayStr();
+      st.reloginBlockAt = Date.now();
+      st.lastFail = st.reloginBlockText;
+      saveStations();
+      return { ok: false, human: true, reason: 'cross-account' };
     }
-    var res = await webLoginPwNative(siteOrigin(st) + '/login', pwVaultKey(st));
-    if (res && res.stage === 'done') {
-      var cred = Object.assign({}, getCred(st) || {});
-      var hitsArr = Array.isArray(res.hits) ? res.hits : [];
-      var viaVal = res.via || (res.bearer ? 'bearer' : 'cookie');
-      applyWebLoginResult(st, cred, {
-        ok: true,
-        token: res.token, refresh: res.refresh, user: res.user,
-        userId: res.userId,
-        probe: { bearer: res.bearer, userId: res.userId, user: res.user, via: viaVal, hits: hitsArr }
-      });
-      var dupPw = hasSameOriginPeer(st) ? findDuplicateAccountMatch(st, st._acctId || activeAcctOf(st).id, cred, cred.webUserRaw || res.user) : null;
-      if (dupPw) {
-        delete probeHitsByStation[acctKeyOf(st)];
-        st.reloginBlock = 'cross-account';
-        st.reloginBlockText = '密码重登命中「' + dupPw + '」，已拦截 · 请检查所存账号密码';
-        st.reloginBlockDay = todayStr();
-        st.reloginBlockAt = Date.now();
-        st.lastFail = st.reloginBlockText;
-        saveStations();
-        return { ok: false, human: true, reason: 'cross-account' };
-      }
-      setCred(st, cred);
-      saveNativeAcctSession(st);
-      saveNativeAcctLsSnapshot(st, cred);
-      st.note = null;
+    if (lockRes && lockRes.stage === 'done') {
+      var hitsArr = lockRes.hitsArr || [];
       if (!hitsArr.length) await sleepMs(180);
       var r = await refreshStation(st, { fast: true });
       var credChk = getCred(st) || {};
@@ -15225,9 +15420,18 @@ function renderConnList() {
         saveStations();
         return { ok: true };
       }
+      mergeProbeDiag(st);
+      st.reloginBlock = 'verify';
+      st.reloginBlockText = RELOGIN_REASON_TEXT.verify;
+      st.reloginBlockDay = todayStr();
+      st.reloginBlockAt = Date.now();
+      saveStations();
       return { ok: false, reason: 'verify' };
     }
-    return { ok: false, human: true, reason: (res && res.reason) || 'password' };
+    var failRes = lockRes ? lockRes.res : null;
+    var reason = (failRes && failRes.reason) || 'password';
+    if (reason === 'skipped') return { ok: false, skipped: true, reason: 'skipped' };
+    return { ok: false, human: true, reason: reason };
   }
   /* v2.5.4 统一恢复例程本体（入口 recoverStationLogin 在下方，
      经站级互斥漏斗）：刷新链（kickAutoRelogin）与签到链
@@ -15270,11 +15474,10 @@ function renderConnList() {
       var isPeerR = hasSameOriginPeer(st);
       var hasVaultR = !!(window.MuseBridge && typeof MuseBridge.acctSessionPrepareBlank === 'function');
       var orgR = siteOrigin(st);
-      var akR = acctKeyOf(st);
       if (isPeerR && hasVaultR) {
-        try { MuseBridge.acctSessionPrepareBlank(orgR, akR); } catch (e) {}
+        prepareBlankNativeAcctSession(st);
         if (hasWebLs()) { try { await clearSharedWebStorageOnly(st); } catch (e) {} }
-        try { MuseBridge.acctSessionPrepareBlank(orgR, akR); } catch (e) {}
+        prepareBlankNativeAcctSession(st);
       } else {
         clearOriginCookies(st);
         if (hasWebLs()) {
@@ -15284,22 +15487,29 @@ function renderConnList() {
       }
     }
     if (isReloginAcctSkipped(st)) return { ok: false, skipped: true, reason: 'skipped' };
+    /* v4.0.17：已保存密码的站点优先走密码自动重登，防止被 GitHub OAuth 抢跑或误串号 */
+    if (st.hasPw && hasWebLoginPw()) {
+      var pr0 = await pwReloginStation(st);
+      if (pr0 && pr0.ok) return { ok: true, via: 'password' };
+      if ((pr0 && pr0.skipped) || isReloginAcctSkipped(st)) return { ok: false, skipped: true, reason: 'skipped' };
+      var prReason = (pr0 && pr0.reason) || 'password';
+      if (prReason === 'cross-account' || prReason === 'verify') return pr0;
+      if (prReason !== 'unknown') {
+        st.reloginBlock = prReason;
+        st.reloginBlockText = (prReason === 'password')
+          ? '存的密码没能登录 · 可能密码已变更'
+          : (RELOGIN_REASON_TEXT[prReason] || '自动密码登录未通过');
+        st.reloginBlockDay = todayStr();
+        st.reloginBlockAt = Date.now();
+        st.lastFail = '自动重登：' + st.reloginBlockText;
+        pushLocalDiag('relogin', st.name, 0, '密码自动重登受阻 (' + prReason + '): ' + st.reloginBlockText, 'WARN');
+        saveStations();
+        return { ok: false, human: true, reason: prReason };
+      }
+    }
     var r = await autoReloginStation(st);
     if (r && r.ok) return { ok: true, via: 'page' };
     if ((r && r.skipped) || isReloginAcctSkipped(st)) return { ok: false, skipped: true, reason: 'skipped' };
-    var canPwFallback = !!(r && st.hasPw && hasWebLoginPw() &&
-      (r.reason === 'password' || r.reason === 'stuck' || r.reason === 'unknown' || r.reason === 'oauth-fail'));
-    if (canPwFallback) {
-      var pr = await pwReloginStation(st);
-      if (pr && pr.ok) return { ok: true, via: 'password' };
-      st.reloginBlock = 'password';
-      st.reloginBlockText = '存的密码没能登录 · 可能密码已变更';
-      st.reloginBlockDay = todayStr();
-      st.reloginBlockAt = Date.now();
-      st.lastFail = '自动重登：存的密码没能登录';
-      saveStations();
-      return { ok: false, human: true, reason: 'password' };
-    }
     return r || { ok: false, reason: 'verify' };
   }
   /* v2.5.4（裁定 P1-1）站级恢复互斥：recoverStationLogin 的
@@ -15515,15 +15725,8 @@ function renderConnList() {
     openReloginOverlay();
     syncReloginRowInline('正在并发快检各站登录态…', true);
     try {
-      var hasKnownDropped = false;
-      stations.forEach(function (st) {
-        syncActiveToAccount(st);
-        ensureAccounts(st).forEach(function (a) {
-          var vst0 = makeAcctRunner(st, a);
-          if (isAccountDropped(vst0, getCred(vst0))) hasKnownDropped = true;
-        });
-      });
-      if (!hasKnownDropped && !refreshing && !reloginBatch.stop) {
+      stations.forEach(function (st) { syncActiveToAccount(st); });
+      if (!refreshing && !reloginBatch.stop) {
         var probeTargets = stations.filter(function (s) { return !!s.webLogin; });
         if (probeTargets.length) {
           try {
@@ -15664,7 +15867,8 @@ function renderConnList() {
     var cred = getCred(st) || {};
     if (cred.sessionOk && st.state !== 'needlogin' && !st.reloginBlock) return false;
     if (!cred.sessionAt && !st.hasPw && !(force && st.reloginBlock)) return false;
-    if (!isAccountDropped(st, cred)) return false;
+    var sub2ColdDropped = !cred.sessionOk && stationFamily(st) === 'sub2' && !st.sub2NoRefresh && st.state !== 'ok';
+    if (!isAccountDropped(st, cred) && !sub2ColdDropped) return false;
     if (reloginBlockedNow(st, force)) return false;
     if (st.state === 'needlogin' || st.reloginBlock) return true;
     if (!cred.webToken) return true;
@@ -15740,6 +15944,14 @@ function renderConnList() {
             r = await recoverStationLogin(vst);
           }
           if (!(r && r.skipped)) commitAcctRunner(vst);
+          if (item.st && item.st.activeAcctId !== item.acct.id) {
+            try {
+              await withOriginWebLock(siteOrigin(item.st), async function () {
+                switchNativeAcctSession(item.st);
+                await syncAcctWebStorage(item.st, getCred(item.st) || {}, { skipLock: true });
+              });
+            } catch (eRest) {}
+          }
           if (r && r.ok) {
             if (revived.indexOf(item.key) < 0) revived.push(item.key);
             if (interactive) reloginBatch.per[item.key] = { phase: 'done', kind: 'ok', text: '登录已恢复' };
@@ -16166,8 +16378,10 @@ function handleNativeBack() {
     }
     st.activeAcctId = acctId;
     hydrateAccountToStation(st, target);
-    switchNativeAcctSession(st);
-    try { syncAcctWebStorage(st, getCred(st) || {}); } catch (eSw) {}
+    withOriginWebLock(siteOrigin(st), async function () {
+      switchNativeAcctSession(st);
+      await syncAcctWebStorage(st, getCred(st) || {}, { skipLock: true });
+    });
     doHaptic('tick');
     saveStations();
     if (!syncDetailInPlace(id)) renderAll(id);
@@ -16310,6 +16524,11 @@ function handleNativeBack() {
       setCred(st, c);
       st.hasCred = true;
       newA.hasCred = true;
+    } else if (st.webLogin) {
+      withOriginWebLock(siteOrigin(st), async function () {
+        prepareBlankNativeAcctSession(st);
+        await clearSharedWebStorageOnly(st);
+      });
     }
     saveStations();
     return newA;
@@ -16342,6 +16561,16 @@ function handleNativeBack() {
       tipMsg('已添加账号「' + a.label + '」· 点登录将自动清除旧登录态');
     }
   }
+  var detailMoreOpen = {};
+  function toggleDetailMore(id) {
+    if (!id) return;
+    detailMoreOpen[id] = !detailMoreOpen[id];
+    var card = document.getElementById('detailMore');
+    if (card) card.classList.toggle('open', !!detailMoreOpen[id]);
+    doHaptic('tap');
+  }
+  var deleteAcctConfirmId = '';
+  var deleteAcctConfirmAt = 0;
   function deleteAccount(aid) {
     var st = acctSheetStationId ? byId(acctSheetStationId) : null;
     if (!st) return;
@@ -16349,6 +16578,15 @@ function handleNativeBack() {
     if (accts.length <= 1) { tipMsg('至少保留一个账号'); return; }
     var target = acctById(st, aid);
     if (!target) return;
+    var now = Date.now();
+    if (deleteAcctConfirmId !== (st.id + ':' + aid) || now - deleteAcctConfirmAt > 4000) {
+      deleteAcctConfirmId = st.id + ':' + aid;
+      deleteAcctConfirmAt = now;
+      tipMsg('再点一次「删」确认删除账号「' + (target.label || '该账号') + '」', 3500);
+      return;
+    }
+    deleteAcctConfirmId = '';
+    deleteAcctConfirmAt = 0;
     var delAk = acctKeyOf(st, target);
     delete connSingles[delAk]; delete detailConnProgs[delAk]; delete refreshOnes[delAk]; delete ckSingles[delAk];
     delete autoKeyTried[delAk]; delete lastAutoKeyFail[delAk]; delete probeHitsByStation[delAk]; delete mergeUserByStation[delAk];
@@ -16460,6 +16698,8 @@ function handleNativeBack() {
     document.getElementById('fBaseRow').style.display =
       (!editingId && formType !== 'webview') ? '' : 'none';
     document.getElementById('fWebview').style.display = formType === 'webview' ? '' : 'none';
+    var webRow = document.getElementById('fWebRow');
+    if (webRow) webRow.style.display = formType === 'webview' ? 'none' : '';
     if (formType === 'webview') document.getElementById('fWebLogin').checked = true;
   }
   function syncWebForm(st) {
@@ -16499,6 +16739,20 @@ function handleNativeBack() {
     var inp = document.getElementById('fProxyAddr');
     if (inp) inp.style.display = (formProxyMode === 'http' || formProxyMode === 'socks') ? '' : 'none';
   }
+  function syncEditAdvUi(st) {
+    var det = document.getElementById('editAdvDetails');
+    if (det) det.open = false;
+    var badge = document.getElementById('editAdvBadge');
+    if (!badge) return;
+    if (!st) { badge.textContent = '代理 · 基址 · 签到页'; return; }
+    var parts = [];
+    if (st.proxy && st.proxy.mode && st.proxy.mode !== 'system') {
+      parts.push('代理: ' + (st.proxy.mode === 'direct' ? '直连' : st.proxy.mode.toUpperCase()));
+    }
+    if (st.ckPage) parts.push('自定义签到页');
+    if (st.apiBase) parts.push('自定义基址');
+    badge.textContent = parts.length ? parts.join(' · ') : '代理 · 基址 · 签到页';
+  }
   function openAdd() {
     editingId = null;
     document.getElementById('editTitle').textContent = '添加中转站';
@@ -16516,6 +16770,7 @@ function handleNativeBack() {
     var cbW = document.getElementById('fWebLogin');
     if (cbW) cbW.checked = true;
     setCredHints(false);
+    syncEditAdvUi(null);
     openSheet2('edit');
   }
   function openEdit(id) {
@@ -16538,6 +16793,7 @@ function handleNativeBack() {
     syncTypeUI();
     syncWebForm(st);
     setCredHints(!!getCred(st));
+    syncEditAdvUi(st);
     openSheet2('edit');
   }
   function closeEdit() { closeSheet2('edit'); }
@@ -16776,12 +17032,15 @@ function handleNativeBack() {
     copyModelName(ks[i], '已复制密钥（…' + keyTail(ks[i]) + '）');
   }
   function resolveKeyPageUrl(st) {
-    var origin = siteOrigin(st);
+    var origin = (st && st.webUrl && originOf(st.webUrl)) || siteOrigin(st);
     var fam = stationFamily(st);
-    if (fam === 'sub2' || fam === 'voapi' || st.id === 'freegg') return origin + '/keys';
+    var host = hostOf(st && (st.webUrl || st.siteUrl) || '');
+    if (fam === 'sub2' || fam === 'voapi' || st.id === 'freegg' || host === 'freegg.app') return origin + '/keys';
     return origin + '/console/token';
   }
+  var keyPageOpening = false;
   async function openStationKeyPage(id) {
+    if (keyPageOpening) return;
     var st = byId(id);
     if (!st) return;
     var cred = getCred(st) || {};
@@ -16794,37 +17053,105 @@ function handleNativeBack() {
     if (keySheetEl && keySheetEl.classList.contains('open')) {
       closeKeyEdit();
     }
-    var ak = acctKeyOf(st);
+    keyPageOpening = true;
     var actA = activeAcctOf(st);
-    var keyUrl = resolveKeyPageUrl(st);
-    tipMsg('正在以当前登录态打开站内密钥页…', 2400);
-    switchNativeAcctSession(st);
-    await syncAcctWebStorage(st, cred);
-    await openWebNative(keyUrl, 'keys', acctDisplayName(st, actA) + ' · 站内密钥页', null, ak);
-    var rootAfter = byId(id);
-    if (!rootAfter) return;
-    var beforeCnt = keysOf(getCred(rootAfter) || {}).length;
-    tipMsg('正在自动同步站内密钥…', 2200);
+    var origAcctId = actA.id;
+    var runner = makeAcctRunner(st, actA);
+    var ak = acctKeyOf(runner);
+    var keyUrl = resolveKeyPageUrl(runner);
+    var dupBlockedName = '';
     try {
-      var r = await autoFetchKeys(rootAfter);
-      noteAutoKeyResult(rootAfter, r);
-      var afterCnt = keysOf(getCred(rootAfter) || {}).length;
-      if (r && r.kind === 'ok' && afterCnt > beforeCnt) {
-        if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
-        syncToolsBodyInPlace();
-        tipMsg('已自动同步 ' + (afterCnt - beforeCnt) + ' 把密钥 · 可查看模型与测连通', 3200);
+      tipMsg('正在以「' + (actA.label || '当前账号') + '」登录态打开站内密钥页…', 2400);
+      await withOriginWebLock(siteOrigin(runner), async function () {
+        switchNativeAcctSession(runner);
+        await syncAcctWebStorage(runner, cred, { skipLock: true });
+        var wres = await openWebNative(keyUrl, 'keys', acctDisplayName(st, actA) + ' · 站内密钥页', null, ak);
+        if (wres && (wres.token || wres.refresh || wres.user || wres.userId || wres.lsSnap)) {
+          var credUpd = Object.assign({}, getCred(runner) || {});
+          var authChanged = false;
+          if (wres.token && wres.token !== credUpd.webToken) { credUpd.webToken = wres.token; authChanged = true; }
+          if (wres.refresh && wres.refresh !== credUpd.webRefresh) { credUpd.webRefresh = wres.refresh; authChanged = true; }
+          if (wres.user) {
+            var uidInfo = extractUserIdentity(null, wres.user);
+            if (uidInfo.raw) credUpd.webUserRaw = uidInfo.raw;
+            if (uidInfo.uid) credUpd.webUserId = uidInfo.uid;
+            if (uidInfo.email) credUpd.webEmail = uidInfo.email;
+            if (uidInfo.username) credUpd.webUsername = uidInfo.username;
+            authChanged = true;
+          }
+          if (wres.userId && String(wres.userId) !== '-1') { credUpd.webUserId = String(wres.userId); authChanged = true; }
+          if (authChanged) { credUpd.sessionOk = true; credUpd.sessionAt = Date.now(); }
+          var dupK = hasSameOriginPeer(runner) ? findDuplicateAccountMatch(runner, origAcctId, credUpd, credUpd.webUserRaw || wres.user) : null;
+          if (dupK) {
+            dupBlockedName = dupK;
+            clearNativeAcctSessionAllOrigins(runner, ak);
+            await clearSharedWebStorageOnly(runner);
+            return;
+          }
+          if (authChanged) setCred(runner, credUpd);
+          if (wres.lsSnap && typeof wres.lsSnap === 'object' && window.MuseBridge && typeof MuseBridge.acctLsSave === 'function') {
+            var lsMerged = Object.assign({}, wres.lsSnap);
+            if (credUpd.webToken) { lsMerged.auth_token = credUpd.webToken; lsMerged.token = credUpd.webToken; }
+            if (credUpd.webRefresh) lsMerged.refresh_token = credUpd.webRefresh;
+            if (credUpd.webAccessToken || credUpd.webToken) lsMerged.access_token = credUpd.webAccessToken || credUpd.webToken;
+            if (credUpd.webUserRaw) { lsMerged.auth_user = credUpd.webUserRaw; lsMerged.user = credUpd.webUserRaw; }
+            try { MuseBridge.acctLsSave(siteOrigin(runner), ak, JSON.stringify(lsMerged)); } catch (eLsS) {}
+          } else if (authChanged) {
+            saveNativeAcctLsSnapshot(runner, credUpd);
+          }
+          saveNativeAcctSession(runner);
+        } else {
+          saveNativeAcctSession(runner);
+        }
+      });
+      var rootAfter = byId(id);
+      if (!rootAfter) return;
+      if (dupBlockedName) {
+        if (rootAfter.activeAcctId !== origAcctId) {
+          await withOriginWebLock(siteOrigin(rootAfter), async function () {
+            switchNativeAcctSession(rootAfter);
+            await syncAcctWebStorage(rootAfter, getCred(rootAfter) || {}, { skipLock: true });
+          });
+        }
+        tipMsg('检测到站内切换到了「' + dupBlockedName + '」，已拦截防串号', 3400);
         return;
       }
-      if (r && r.kind === 'ok' && afterCnt > 0) {
-        if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
-        tipMsg('已同步站内密钥（共 ' + afterCnt + ' 把）', 2600);
-        return;
+      var beforeCnt = keysOf(getCred(runner) || {}).length;
+      tipMsg('正在自动同步站内密钥…', 2200);
+      try {
+        var r = await autoFetchKeys(runner);
+        noteAutoKeyResult(runner, r);
+        if (byId(id)) commitAcctRunner(runner);
+        var afterCnt = keysOf(getCred(runner) || {}).length;
+        if (r && r.kind === 'ok' && afterCnt > beforeCnt) {
+          if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
+          syncToolsBodyInPlace();
+          tipMsg('已自动同步 ' + (afterCnt - beforeCnt) + ' 把密钥 · 可查看模型与测连通', 3200);
+          return;
+        }
+        if (r && r.kind === 'ok' && afterCnt > 0) {
+          if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
+          tipMsg('已同步站内密钥（共 ' + afterCnt + ' 把）', 2600);
+          return;
+        }
+      } catch (e) {}
+      if (byId(id)) commitAcctRunner(runner);
+      if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
+      if (rootAfter.activeAcctId === origAcctId && !keysOf(getCred(runner) || {}).length) {
+        openKeyEdit(rootAfter.id);
+        tipMsg('若已在站内复制密钥，可直接粘贴添加', 3000);
       }
-    } catch (e) {}
-    if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
-    if (!keysOf(getCred(rootAfter) || {}).length) {
-      openKeyEdit(rootAfter.id);
-      tipMsg('若已在站内复制密钥，可直接粘贴添加', 3000);
+    } finally {
+      keyPageOpening = false;
+      var rootEnd = byId(id);
+      if (rootEnd && rootEnd.activeAcctId !== origAcctId) {
+        try {
+          await withOriginWebLock(siteOrigin(rootEnd), async function () {
+            switchNativeAcctSession(rootEnd);
+            await syncAcctWebStorage(rootEnd, getCred(rootEnd) || {}, { skipLock: true });
+          });
+        } catch (eEnd) {}
+      }
     }
   }
   function openKeyEdit(id) {
@@ -16881,6 +17208,10 @@ function handleNativeBack() {
     try { MuseBridge.vaultPut(pwVaultKey(st), JSON.stringify({ u: u, p: p })); }
     catch (e) { tipMsg('保存失败'); return; }
     st.hasPw = true;
+    delete st.reloginBlock;
+    delete st.reloginBlockText;
+    delete st.reloginBlockDay;
+    delete st.reloginBlockAt;
     saveStations();
     closePwEdit();
     renderAll(st.id);
@@ -16949,6 +17280,8 @@ function handleNativeBack() {
     var cred = st ? (getCred(st) || {}) : {};
     var logged = !!(st && st.webLogin && (cred.sessionOk || cred.webToken));
     row.style.display = logged ? 'flex' : 'none';
+    var siteBtn = document.getElementById('kSiteBtn');
+    if (siteBtn) siteBtn.style.display = (logged && hasWebBridge()) ? '' : 'none';
     /* v2.5.3：「清理自建钥」只在有待清理标记（替换顶掉了自建
        钥）或本地表里还留着自建钥时露出——删除是写操作，只许
        用户在这里点按触发（cleanupAppKeysManual） */
@@ -18852,8 +19185,6 @@ function goHome() { if (current !== 0) goPage(0); }
     var pBtn = document.getElementById('updPrimaryBtn');
     var cBtn = document.getElementById('updCheckBtn');
     var progW = document.getElementById('updProgWrap');
-    var directEl = document.getElementById('updDirectUrlInput');
-    var directUrl = directEl ? directEl.value.trim() : '';
 
     if (progW && !appUpdateState.downloading) progW.classList.remove('show');
     if (badge) {
@@ -18910,22 +19241,20 @@ function goHome() { if (current !== 0) goPage(0); }
       } else if (appUpdateState.hasNew && appUpdateState.apkUrl) {
         pBtn.className = 'btn btn-primary';
         pBtn.textContent = '下载并安装 ' + appUpdateState.latestTag;
-      } else if (/^https?:\/\//i.test(directUrl)) {
-        pBtn.className = 'btn btn-primary';
-        pBtn.textContent = '下载直链并安装';
       } else {
         pBtn.className = 'btn btn-primary';
         pBtn.textContent = '检查更新';
       }
     }
     if (cBtn) {
+      var showRecheck = !appUpdateState.downloading && !!(appUpdateState.hasNew || appUpdateState.cachedApk);
+      cBtn.style.display = showRecheck ? '' : 'none';
       cBtn.disabled = !!(appUpdateState.checking || appUpdateState.downloading);
       cBtn.textContent = appUpdateState.checking ? '检查中…' : '重新检查';
     }
   }
   function openUpdateSheet() {
     refreshCachedApkInfo();
-    var rEl = document.getElementById('updRepoInput'); if (rEl) rEl.value = appUpdateCfg.repo || '';
     var mEl = document.getElementById('updMirrorInput'); if (mEl) mEl.value = appUpdateCfg.mirror || '';
     var aEl = document.getElementById('updAutoCheck'); if (aEl) aEl.checked = appUpdateCfg.autoCheck !== false;
     setUpdStatusNote('', '');
@@ -18955,21 +19284,24 @@ function goHome() { if (current !== 0) goPage(0); }
   }
   function extractSha256FromRelease(body, apkName) {
     var text = String(body || '');
+    if (apkName) {
+      var lines = text.split(/\r?\n/);
+      var lowApk = String(apkName).toLowerCase();
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].toLowerCase().indexOf(lowApk) >= 0) {
+          var lm = lines[i].match(/\b([a-f0-9]{64})\b/i);
+          if (lm) return lm[1].toLowerCase();
+        }
+      }
+    }
     var m = text.match(/\b([a-f0-9]{64})\b/i);
     return m ? m[1].toLowerCase() : '';
   }
   async function checkAppUpdateNow(silent) {
     if (appUpdateState.checking || appUpdateState.downloading) return;
-    var repo = appUpdateCfg.repo;
+    var repo = appUpdateCfg.repo || DEFAULT_UPDATE_REPO;
     if (!repo) {
-      var rEl = document.getElementById('updRepoInput');
-      if (rEl && rEl.value.trim()) {
-        var nr = normalizeRepoSlug(rEl.value.trim());
-        if (nr) { appUpdateCfg.repo = nr; repo = nr; saveAppUpdateCfg(); }
-      }
-    }
-    if (!repo) {
-      if (!silent) setUpdStatusNote('请先填入 GitHub 仓库（owner/repo），或在下方粘贴 HTTPS 安装包直链', 'warn');
+      if (!silent) setUpdStatusNote('未配置更新仓库', 'warn');
       renderUpdateSheetState();
       return;
     }
@@ -19100,14 +19432,8 @@ function goHome() { if (current !== 0) goPage(0); }
       }
       return;
     }
-    var directEl = document.getElementById('updDirectUrlInput');
-    var directUrl = directEl ? directEl.value.trim() : '';
     if (appUpdateState.hasNew && appUpdateState.apkUrl) {
       startApkDownloadFlow(appUpdateState.apkUrl, appUpdateState.expectedSha256);
-      return;
-    }
-    if (directUrl) {
-      startApkDownloadFlow(directUrl, '');
       return;
     }
     checkAppUpdateNow(false);
@@ -19190,9 +19516,6 @@ function goHome() { if (current !== 0) goPage(0); }
       syncToolsBodyInPlace();
     }
   };
-  document.addEventListener('input', function (e) {
-    if (e && e.target && e.target.id === 'updDirectUrlInput') renderUpdateSheetState();
-  });
 
   /* WebDAV 云同步 */
   function webDavSummaryText() {
