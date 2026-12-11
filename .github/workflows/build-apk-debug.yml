@@ -1,0 +1,42 @@
+name: Build Debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build Debug APK
+        run: |
+          sed -i 's/\r$//' build-native-apk.sh
+          chmod +x build-native-apk.sh
+          ./build-native-apk.sh "$RUNNER_TEMP/debug.keystore" android androiddebugkey android "jingzhan-debug.apk"
+          sha256sum jingzhan-debug.apk > jingzhan-debug.apk.sha256
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingzhan-debug-apk
+          path: |
+            jingzhan-debug.apk
+            jingzhan-debug.apk.sha256
