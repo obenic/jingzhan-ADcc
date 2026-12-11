@@ -1212,6 +1212,79 @@ public class LoginActivity extends Activity {
     /** Pre-v2.2.3 capture: read only the token keys the site stored. */
     private void legacyCaptureAndFinish() {
         if (finished) return;
+        if (webView == null || !sameOrigin(webView.getUrl())) {
+            finishLegacyWithStorage();
+            return;
+        }
+        /* v4.0.19: probe 超时后先走 WebView 内 API 直读（cookie 认证站兜底）。
+         * LinuxDO OAuth 等纯 cookie 站不设 localStorage token，原路径只读
+         * localStorage 必空。改为在 WebView 内 fetch /api/user/self 与
+         * /api/user/auth/refresh（credentials:include），利用 WebView 的
+         * HttpOnly cookie 直接拿到登录态，再回读 localStorage 补 token。 */
+        String apiJs = "(function(){var out={token:'',refresh:'',user:'',userId:'',bearer:'',probe:{}};"
+                + "function ls(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}"
+                + "function scanLs(){var keys=['auth_user','user'];var S={userRaw:'',userId:'',bearer:''};"
+                + "for(var i=0;i<keys.length;i++){var v=ls(keys[i]);if(!v)continue;var o=null;try{o=JSON.parse(v);}catch(e){}"
+                + "if(o&&typeof o==='object'){if(!S.userId&&o.id!==undefined&&o.id!==null&&o.id!==''&&String(o.id)!=='-1'){S.userId=String(o.id);S.userRaw=v;}"
+                + "var tk=o.token||o.access_token||'';if(tk&&!S.bearer)S.bearer=String(tk);}}"
+                + "if(!S.userRaw)S.userRaw=ls('auth_user')||ls('user');"
+                + "S.bearer=ls('auth_token')||ls('access_token')||ls('token')||S.bearer||'';return S;}"
+                + "function apiFetch(path,method,body){return fetch(path,{method:method||'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'include'})"
+                + ".then(function(r){return r.text().then(function(t){return{status:r.status,body:t.slice(0,8000)};});}).catch(function(e){return{status:0,body:''};});}"
+                + "var S=scanLs();out.token=ls('auth_token');out.refresh=ls('refresh_token');out.user=S.userRaw;out.userId=S.userId;out.bearer=S.bearer;"
+                + "apiFetch('/api/user/auth/refresh','POST',{}).then(function(ref){"
+                + "out.probe.refresh=ref;"
+                + "if(ref.status>=200&&ref.status<300){try{var j=JSON.parse(ref.body);var d=(j&&j.data&&typeof j.data==='object')?j.data:j;"
+                + "if(d&&d.access_token){out.bearer=d.access_token;if(!out.token)out.token=d.access_token;}"
+                + "if(d&&d.user&&typeof d.user==='object'){if(!out.userId&&d.user.id!==undefined&&d.user.id!==null&&String(d.user.id)!=='-1')out.userId=String(d.user.id);"
+                + "if(!out.user)out.user=JSON.stringify(d.user);}}catch(e){}}"
+                + "return apiFetch('/api/user/self','GET').then(function(self){"
+                + "out.probe.self=self;"
+                + "if(self.status>=200&&self.status<300){try{var j2=JSON.parse(self.body);var d2=(j2&&j2.data&&typeof j2.data==='object')?j2.data:j2;"
+                + "if(d2&&d2.id!==undefined&&d2.id!==null&&String(d2.id)!=='-1'){if(!out.userId)out.userId=String(d2.id);}"
+                + "if(!out.user)out.user=JSON.stringify(d2);}catch(e){}}"
+                + "return JSON.stringify(out);});});"
+                + "})().then(function(s){return s;}).catch(function(e){return JSON.stringify({token:'',refresh:'',user:'',userId:'',bearer:'',probe:{error:String(e)}});})";
+        try {
+            webView.evaluateJavascript(apiJs, new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String value) {
+                    Intent data = new Intent();
+                    try {
+                        String raw = value;
+                        if (raw != null && raw.length() >= 2 && raw.startsWith("\"")) {
+                            raw = new JSONObject("{\"v\":" + raw + "}").getString("v");
+                        }
+                        if (raw != null && raw.length() > 2) {
+                            JSONObject j = new JSONObject(raw);
+                            String tok = j.optString("token", "");
+                            if (tok.length() == 0) tok = j.optString("bearer", "");
+                            String ref = j.optString("refresh", "");
+                            String usr = j.optString("user", "");
+                            String uid = j.optString("userId", "");
+                            if (tok.length() > 0) data.putExtra(RESULT_TOKEN, tok);
+                            if (ref.length() > 0) data.putExtra(RESULT_REFRESH, ref);
+                            if (usr.length() > 0) data.putExtra(RESULT_USER, usr);
+                            if (uid.length() > 0) data.putExtra(RESULT_USER_ID, uid);
+                            JSONObject probe = j.optJSONObject("probe");
+                            if (probe != null && probe.length() > 0) {
+                                data.putExtra(RESULT_PROBE, j.toString());
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                    finished = true;
+                    saveAcctCookiesIfNeeded();
+                    setResult(RESULT_OK, data);
+                    finish();
+                }
+            });
+        } catch (Exception e) {
+            finishLegacyWithStorage();
+        }
+    }
+
+    private void finishLegacyWithStorage() {
+        if (finished) return;
         finished = true;
         saveAcctCookiesIfNeeded();
         if (webView == null) {
