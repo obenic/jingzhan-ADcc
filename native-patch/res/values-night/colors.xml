@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_ink">#F5F8FF</color>
+    <color name="w_sub">#B6C2DC</color>
+    <color name="w_dim">#8896B5</color>
+    <color name="w_hair">#28FFFFFF</color>
+    <color name="w_accent">#1AF2BF</color>
+    <color name="w_on_accent">#051A15</color>
+    <color name="w_green">#4ADE80</color>
+    <color name="w_amber">#FFC057</color>
+    <color name="w_red">#FF6484</color>
+</resources>
