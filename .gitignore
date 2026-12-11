@@ -1,0 +1,23 @@
+# Signing credentials — NEVER commit
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Build outputs & archives
+*.apk
+*.aab
+*.sha256
+*.zip
+build/
+dist/
+out/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

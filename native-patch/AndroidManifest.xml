@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.adcc.relaypreview"
-    android:versionCode="4014"
-    android:versionName="4.0.14">
+    android:versionCode="4016"
+    android:versionName="4.0.16">
 
     <uses-sdk
         android:minSdkVersion="24"

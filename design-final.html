@@ -2592,6 +2592,7 @@
          掩码时如实提示手填；列表为空才露出「自动创建一把」（点了才建） -->
     <div class="kkey-auto" id="kAutoRow" style="display:none">
       <button type="button" class="btn btn-ghost" id="kAutoBtn" onclick="autoFetchKeysManual()">自动获取</button>
+      <button type="button" class="btn btn-ghost" id="kSiteBtn" onclick="openStationKeyPage(keyEditingId)">去站内密钥页</button>
       <button type="button" class="btn btn-ghost" id="kCleanupBtn" style="display:none" onclick="cleanupAppKeysManual()">清理自建钥</button>
       <div class="f-cred-hint" id="kAutoMsg"></div>
     </div>
@@ -2648,11 +2649,16 @@
   <div class="pop-body">
     <div class="f-row">
       <button type="button" class="btn btn-primary btn-block" onclick="pickCkPageManual()">打开站点 · 定位签到页</button>
-      <div class="f-cred-hint">进站切到签到页后，点顶部「选按钮」再点网页签到按钮即可绑定；也可点「设为签到页」仅保存网址</div>
+      <div class="f-cred-hint">进站后点顶部「选按钮」：单页直接点签到按钮；多级菜单请先点底部「+ 标记第 1 步 / 第 2 步…」依次展开菜单，最后点「✓ 选为签到按钮」点击签到按钮</div>
     </div>
     <div class="f-row">
       <div class="f-label lab">签到页地址</div>
       <input id="ckCfgUrl" class="f-input" type="url" placeholder="可空＝自动发现；支持路径如 /welfare 或完整网址" autocomplete="off">
+    </div>
+    <div class="f-row">
+      <div class="f-label lab">前置菜单步骤（二级/多级菜单，可选）</div>
+      <input id="ckCfgSteps" class="f-input" type="text" maxlength="260" placeholder="可空；定位时自动录制，也可手填如：福利中心 → 每日签到" autocomplete="off">
+      <div class="f-cred-hint" id="ckCfgStepsHint">最多 4 步，多步用 → 或 | 分隔，支持菜单文字或 CSS 选择器；未填时也会自动展开折叠侧边栏与二级菜单</div>
     </div>
     <div class="f-row">
       <div class="f-label lab">签到按钮文字或选择器</div>
@@ -3115,17 +3121,17 @@
   </div>
 </div>
 
-<!-- ===== v4.0.14：应用内更新中心与直装弹层 ===== -->
+<!-- ===== v4.0.16：应用内更新中心与直装弹层（内置默认 GitHub 仓库，零配置直装） ===== -->
 <div id="updateBackdrop" class="backdrop2" onclick="closeUpdateSheet()"></div>
 <div id="updateSheet" class="sheet2" role="dialog" aria-label="检查更新与应用内安装">
   <div class="pop-head"><div class="rename-title">检查更新</div><button class="mo-close" onclick="closeUpdateSheet()" aria-label="关闭">✕</button></div>
   <div class="pop-body">
     <div class="upd-card">
       <div class="upd-head-row">
-        <div class="upd-ver" id="updCurVer">当前 v4.0.14</div>
+        <div class="upd-ver" id="updCurVer">当前 v4.0.16</div>
         <span class="upd-badge" id="updStatusBadge">未检查</span>
       </div>
-      <div class="f-cred-hint" id="updMetaLine">支持从 GitHub Releases 自动检测或通过 HTTPS 安装包直链直接下载并校验安装</div>
+      <div class="f-cred-hint" id="updMetaLine">自动检测官方 GitHub 最新版，一键下载校验并拉起系统覆盖安装</div>
       <div class="upd-notes" id="updNotesBox" style="display:none"></div>
       <div class="upd-prog-wrap" id="updProgWrap">
         <div class="upd-prog-meta"><span id="updProgText">准备下载…</span><span id="updProgPct">0%</span></div>
@@ -3139,27 +3145,24 @@
     </div>
     <div class="upd-adv-box">
       <div class="f-row">
-        <div class="f-label lab">GitHub 更新仓库（owner/repo）</div>
-        <input id="updRepoInput" class="f-input" type="text" placeholder="例如 yourname/jingzhan（公开仓库）" autocomplete="off">
+        <label class="switch-row compact"><input type="checkbox" id="updAutoCheck" checked onchange="saveUpdateSettingsAndCheck(true)"><span class="sw-tx">启动时每日静默检查一次新版本</span></label>
       </div>
-      <div class="f-row">
-        <div class="f-label lab">下载加速镜像前缀（可选 · 留空直连或走代理）</div>
-        <input id="updMirrorInput" class="f-input" type="url" placeholder="例如 https://ghfast.top/（自动拼接在下载链接前）" autocomplete="off">
-      </div>
-      <div class="f-row">
-        <div class="f-label lab">或直接粘贴 HTTPS 安装包直链（免 GitHub 也可直装）</div>
-        <input id="updDirectUrlInput" class="f-input" type="url" placeholder="https://.../jingzhan-vX.Y.Z-full-native.apk" autocomplete="off">
-        <div class="f-cred-hint">下载完成后自动校验包名与签名证书一致性，通过后拉起系统安装器覆盖升级</div>
-      </div>
-      <div class="f-row">
-        <label class="switch-row compact"><input type="checkbox" id="updAutoCheck" checked><span class="sw-tx">启动时每日静默检查一次新版本</span></label>
-      </div>
+      <details class="upd-more" id="updMoreBox">
+        <summary class="f-cred-hint" style="cursor:pointer;user-select:none;padding:4px 0">网络加速选项（可选 · 如直连慢可填镜像）</summary>
+        <div class="f-row" style="margin-top:8px">
+          <div class="f-label lab">下载加速镜像前缀（留空直连）</div>
+          <input id="updMirrorInput" class="f-input" type="url" placeholder="例如 https://ghfast.top/" autocomplete="off">
+          <div class="f-cred-hint">下载完成后自动校验 SHA-256、包名与签名证书一致性，安全覆盖升级</div>
+        </div>
+        <div class="f-row">
+          <button type="button" class="btn btn-soft btn-block" onclick="saveUpdateSettingsAndCheck(false)">保存加速镜像</button>
+        </div>
+      </details>
     </div>
   </div>
   <div class="pop-foot">
     <div class="rename-actions">
       <button class="btn btn-ghost" onclick="closeUpdateSheet()">关闭</button>
-      <button class="btn btn-primary" onclick="saveUpdateSettingsAndCheck()">保存设置</button>
     </div>
   </div>
 </div>
@@ -3211,8 +3214,8 @@
      ================================================================ */
 
   /* ---------- 原生桥：页面侧封装 ---------- */
-  var APP_VERSION = 'v4.0.14';
-  var APP_VERSION_CODE = 4014;
+  var APP_VERSION = 'v4.0.16';
+  var APP_VERSION_CODE = 4016;
   var _uidSeq = 0;
   function genUniqueId(prefix) {
     _uidSeq = (_uidSeq + 1) % 1000000;
@@ -6424,7 +6427,7 @@ function buildTools() {
   var todoN = agg.todo;
   var testedN = 0, okConnN = 0, badConnN = 0, pwN = 0, customCkN = 0, mdlStN = 0, mdlTotalN = 0;
   stations.forEach(function (st) {
-    if (st.ckPage || st.ckBtnText || st.ckBtnSelector || (st.ckApi && st.ckApi.url) || st.reloginCk) customCkN++;
+    if (st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st) || (st.ckApi && st.ckApi.url) || st.reloginCk) customCkN++;
     if (st.models && st.models.length) { mdlStN++; mdlTotalN += st.models.length; }
     ensureAccounts(st).forEach(function (a) {
       if (a.hasPw) pwN++;
@@ -6741,7 +6744,10 @@ function buildDetailInner(st) {
     '</div>';
   }
   var ckDiag = st.ckTriggerDiag;
-  var pickedBtnTag = st.ckBtnText ? ('按钮「' + String(st.ckBtnText).slice(0, 10) + '」') : (st.ckBtnSelector ? '已选按钮' : '');
+  var ckStepN = hasCkSteps(st) ? st.ckSteps.length : 0;
+  var pickedBtnTag = st.ckBtnText ? ('按钮「' + String(st.ckBtnText).slice(0, 10) + '」' + (ckStepN ? ('(' + ckStepN + '步)') : ''))
+    : (st.ckBtnSelector ? ('已选按钮' + (ckStepN ? ('(' + ckStepN + '步)') : ''))
+      : (ckStepN ? (ckStepN + '步菜单') : ''));
   var ckCfgLabel = isReloginCk(st) ? '重登 GitHub 签到'
     : (st.ckApi && st.ckApi.url ? '已录接口 · 直调'
       : (pickedBtnTag ? ('已设 · ' + pickedBtnTag)
@@ -6783,7 +6789,10 @@ function buildDetailInner(st) {
   if (!hasReloginBlock && st.webLogin && !(cred0 && (cred0.sessionOk || cred0.webToken))) {
     guideHtml = '<button type="button" class="alert-banner site-link guide-link" onclick="doLogin(\'' + st.id + '\')"><span>先登录才能读数 · 去登录</span><span class="chev">›</span></button>';
   } else if (!hasReloginBlock && !keysOf(cred0).length) {
-    guideHtml = '<button type="button" class="alert-banner blue site-link guide-link" onclick="openKeyEdit(\'' + st.id + '\')"><span>填密钥看模型与连通 · 去填</span><span class="chev">›</span></button>';
+    var goKeyFn = (st.webLogin && (cred0 && (cred0.sessionOk || cred0.webToken)) && hasWebBridge())
+      ? ('openStationKeyPage(\'' + st.id + '\')')
+      : ('openKeyEdit(\'' + st.id + '\')');
+    guideHtml = '<button type="button" class="alert-banner blue site-link guide-link" onclick="' + goKeyFn + '"><span>填密钥看模型与连通 · 去填</span><span class="chev">›</span></button>';
   }
 
   var lc0 = lastConnOf(cred0);
@@ -10725,8 +10734,61 @@ function renderKeysList() {
      跨源存全址，写 st.ckPage 与编辑表单共用一个字段）；同时
      按 F2 清该站发现缓存（ckFound/ckTriedAt）——用户亲手教
      的页永远压过发现缓存，旧缓存不得再遮蔽。返回是否落盘 */
+  function isCssSelectorToken(val) {
+    return /^[#.\[]|>|:(?:nth-child|nth-of-type|first-child|last-child|not|has|is|where|focus|hover|active)\b|^[a-z][a-z0-9]*([#.\[]|\s+[a-z#.])/i.test(String(val || '').trim());
+  }
+  function normalizeCkSteps(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    for (var i = 0; i < raw.length && out.length < 4; i++) {
+      var it = raw[i];
+      if (!it || typeof it !== 'object') continue;
+      var s = typeof it.sel === 'string' ? it.sel.trim().slice(0, 200) : '';
+      var t = typeof it.text === 'string' ? it.text.trim().slice(0, 40) : '';
+      if (!s && !t) continue;
+      out.push({ sel: s, text: t });
+    }
+    return out;
+  }
+  function hasCkSteps(st) {
+    return !!(st && Array.isArray(st.ckSteps) && st.ckSteps.length > 0);
+  }
+  function formatCkStepsInput(steps) {
+    var arr = normalizeCkSteps(steps);
+    if (!arr.length) return '';
+    return arr.map(function (s) { return s.text || s.sel; }).join(' → ');
+  }
+  function parseCkStepsInput(rawStr) {
+    var str = String(rawStr || '').trim();
+    if (!str) return [];
+    var parts = str.split(/\s*(?:→|->|=>|[|｜\r\n])\s*/);
+    if (parts.length === 1 && /\s+>\s+/.test(str) && !isCssSelectorToken(str.split(/\s+>\s+/)[0])) {
+      parts = str.split(/\s+>\s+/);
+    }
+    var out = [];
+    for (var i = 0; i < parts.length && out.length < 4; i++) {
+      var tok = String(parts[i] || '').trim();
+      if (!tok) continue;
+      if (isCssSelectorToken(tok)) out.push({ sel: tok.slice(0, 200), text: '' });
+      else out.push({ sel: '', text: tok.slice(0, 40) });
+    }
+    return out;
+  }
+  function buildCkHint(st, extra) {
+    var sel = (extra && extra.sel !== undefined) ? extra.sel : ((st && st.ckBtnSelector) || '');
+    var text = (extra && extra.text !== undefined) ? extra.text : ((st && st.ckBtnText) || '');
+    var steps = (extra && extra.steps !== undefined) ? normalizeCkSteps(extra.steps) : normalizeCkSteps(st && st.ckSteps);
+    var dry = extra && extra.dry ? 1 : 0;
+    if (!sel && !text && !steps.length && !dry) return null;
+    var h = {};
+    if (sel) h.sel = sel;
+    if (text) h.text = text;
+    if (steps.length) h.steps = steps;
+    if (dry) h.dry = 1;
+    return h;
+  }
   function saveTaughtCkPage(st, res) {
-    if (!res || (!res.ckUrl && !res.ckBtnSelector && !res.ckBtnText)) return false;
+    if (!res || (!res.ckUrl && !res.ckBtnSelector && !res.ckBtnText && !(Array.isArray(res.ckSteps) && res.ckSteps.length))) return false;
     if (res.ckUrl) {
       var ckU = String(res.ckUrl);
       var org = siteOrigin(st);
@@ -10736,13 +10798,20 @@ function renderKeysList() {
     }
     if (res.ckBtnSelector) st.ckBtnSelector = String(res.ckBtnSelector);
     if (res.ckBtnText) st.ckBtnText = String(res.ckBtnText);
+    if (res.ckBtnSelector || res.ckBtnText) {
+      var cleanSteps = normalizeCkSteps(res.ckSteps);
+      if (cleanSteps.length) st.ckSteps = cleanSteps;
+      else delete st.ckSteps;
+    }
     saveStations();
     return true;
   }
   function describeTaughtCk(st, res) {
     if (!res) return '';
-    if (res.ckBtnText) return '已选中签到按钮「' + String(res.ckBtnText).slice(0, 16) + '」';
-    if (res.ckBtnSelector) return '已选中签到按钮（' + String(res.ckBtnSelector).slice(0, 22) + '）';
+    var stN = Array.isArray(res.ckSteps) ? res.ckSteps.length : 0;
+    var stTag = stN > 0 ? ('（含 ' + stN + ' 步菜单）') : '';
+    if (res.ckBtnText) return '已选中签到按钮「' + String(res.ckBtnText).slice(0, 16) + '」' + stTag;
+    if (res.ckBtnSelector) return '已选中签到按钮（' + String(res.ckBtnSelector).slice(0, 22) + '）' + stTag;
     if (res.ckUrl) return '已记住签到页 ' + (st && st.ckPage ? st.ckPage : '');
     return '已保存签到设置';
   }
@@ -10801,12 +10870,13 @@ function renderKeysList() {
     if (isPeer && !opts.skipLock) await withOriginWebLock(org, doWork);
     else await doWork();
   }
-  async function dryProbeCheckinPage(st, url, sel, text) {
+  async function dryProbeCheckinPage(st, url, sel, text, steps) {
     if (!hasWebAct()) {
       return { ok: false, kind: 'noact', mode: 'page', text: '当前为预览环境 · 真机可实测页面触发', at: Date.now() };
     }
     await syncAcctWebStorage(st, getCred(st) || {});
-    var r = await webActNative(url, { sel: sel || '', text: text || '', dry: 1 });
+    var hint = buildCkHint(st, { sel: sel || '', text: text || '', steps: steps !== undefined ? steps : (st && st.ckSteps), dry: 1 });
+    var r = await webActNative(url, hint);
     if (!r || r.error || r.timeout) {
       return { ok: false, kind: 'timeout', mode: 'page', text: '无法触发 · 签到页加载超时或异常', at: Date.now() };
     }
@@ -10817,16 +10887,18 @@ function renderKeysList() {
       return { ok: false, kind: 'challenge', mode: 'page', text: '受阻 · 人机验证未自动通过，需本人处理', at: Date.now() };
     }
     var chTag = fmtChTag(r);
+    var pathN = (Number(r.stepsUsed) || 0) + (Number(r.navUsed) || 0);
+    var menuTag = pathN > 0 ? ('经 ' + pathN + ' 步菜单') : ((Number(r.expanded) || 0) > 0 ? '经自动展开菜单' : '');
     if (r.triggerable && r.already) {
       return { ok: true, already: true, kind: 'ok', mode: 'page', chPassed: !!r.chPassed, chMs: r.chMs || 0,
-        text: '可正常触发 · 页面显示今日已签' + chTag, at: Date.now() };
+        text: '可正常触发 · ' + (menuTag ? (menuTag + ' · ') : '') + '页面显示今日已签' + chTag, at: Date.now() };
     }
     if (r.triggerable && r.found) {
       var byLabel = r.matchedBy === 'sel' ? '自定义选择器'
         : (r.matchedBy === 'text' ? '自定义按钮文字' : '签到按钮');
       var ifTag = r.viaIframe ? '（内嵌页穿透）' : '';
       return { ok: true, kind: 'ok', mode: 'page', chPassed: !!r.chPassed, chMs: r.chMs || 0,
-        text: '可正常触发 · 命中' + byLabel + '「' + (r.text || '签到') + '」' + ifTag + chTag,
+        text: '可正常触发 · ' + (menuTag ? (menuTag + '命中') : '命中') + byLabel + '「' + (r.text || '签到') + '」' + ifTag + chTag,
         at: Date.now() };
     }
     return { ok: false, kind: 'notfound', mode: 'page',
@@ -10849,14 +10921,15 @@ function renderKeysList() {
       }
       return { ok: true, kind: 'ok', mode: 'relogin', text: '可正常触发 · 自动退出重登 GitHub 签到', at: Date.now() };
     }
-    var hasCustomPage = !!(overrideCfg && (overrideCfg.url || overrideCfg.sel || overrideCfg.text))
-      || !!(st.ckPage || st.ckBtnText || st.ckBtnSelector);
+    var hasCustomPage = !!(overrideCfg && (overrideCfg.url || overrideCfg.sel || overrideCfg.text || (overrideCfg.steps && overrideCfg.steps.length)))
+      || !!(st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st));
     var ovApiUrl = (overrideCfg && overrideCfg.api !== undefined) ? overrideCfg.api : ((st.ckApi && st.ckApi.url) || '');
     if (hasCustomPage) {
       var tUrl = (overrideCfg && overrideCfg.url) ? overrideCfg.url : sub2CkPageUrl(st);
       var tSel = overrideCfg ? (overrideCfg.sel || '') : (st.ckBtnSelector || '');
       var tTxt = overrideCfg ? (overrideCfg.text || '') : (st.ckBtnText || '');
-      var pr = await dryProbeCheckinPage(st, tUrl, tSel, tTxt);
+      var tSteps = (overrideCfg && overrideCfg.steps !== undefined) ? overrideCfg.steps : (st.ckSteps || []);
+      var pr = await dryProbeCheckinPage(st, tUrl, tSel, tTxt, tSteps);
       if (!triggerOnly && !overrideCfg) {
         if (pr.already) markCheckinDone(st);
         else if (pr.ok) markCheckinWired(st);
@@ -10963,6 +11036,7 @@ function renderKeysList() {
   }
 
   var ckCfgId = null;
+  var ckCfgStepsOrigStr = '';
   function openCkCfg(id) {
     var st = byId(id);
     if (!st) return;
@@ -10970,6 +11044,20 @@ function renderKeysList() {
     document.getElementById('ckCfgTitle').textContent = st.name + ' · 签到页与按钮';
     document.getElementById('ckCfgUrl').value = st.ckPage
       ? (/^https?:\/\//i.test(st.ckPage) ? st.ckPage : siteOrigin(st) + st.ckPage) : '';
+    var stepsEl = document.getElementById('ckCfgSteps');
+    var stepsHint = document.getElementById('ckCfgStepsHint');
+    var cleanSt = normalizeCkSteps(st.ckSteps);
+    ckCfgStepsOrigStr = formatCkStepsInput(cleanSt);
+    if (stepsEl) stepsEl.value = ckCfgStepsOrigStr;
+    if (stepsHint) {
+      if (cleanSt.length) {
+        stepsHint.textContent = '✓ 已记录 ' + cleanSt.length + ' 步前置菜单路径（未改写本框时保留精确选择器）';
+        stepsHint.style.color = 'var(--green)';
+      } else {
+        stepsHint.textContent = '最多 4 步，多步用 → 或 | 分隔，支持菜单文字或 CSS 选择器；未填时也会自动展开折叠侧边栏与二级菜单';
+        stepsHint.style.color = '';
+      }
+    }
     document.getElementById('ckCfgBtn').value = st.ckBtnSelector || st.ckBtnText || '';
     var apiEl = document.getElementById('ckCfgApi');
     if (apiEl) apiEl.value = (st.ckApi && st.ckApi.url) ? st.ckApi.url : '';
@@ -11003,6 +11091,9 @@ function renderKeysList() {
     ckTriggerBusy = true;
     var rawU = document.getElementById('ckCfgUrl').value.trim();
     var btnVal = document.getElementById('ckCfgBtn').value.trim();
+    var stepsElT = document.getElementById('ckCfgSteps');
+    var rawStepsT = stepsElT ? stepsElT.value.trim() : '';
+    var ovSteps = (rawStepsT === ckCfgStepsOrigStr) ? normalizeCkSteps(st.ckSteps) : parseCkStepsInput(rawStepsT);
     var ovUrl = '';
     if (rawU) {
       var normU = normalizeCkPageInput(rawU, siteOrigin(st));
@@ -11010,7 +11101,7 @@ function renderKeysList() {
     }
     var ovSel = '', ovTxt = '';
     if (btnVal) {
-      if (/^[#.\[]|>|:(?:nth-child|nth-of-type|first-child|last-child|not|has|is|where|focus|hover|active)\b|^[a-z][a-z0-9]*([#.\[]|\s+[a-z#.])/i.test(btnVal)) ovSel = btnVal;
+      if (isCssSelectorToken(btnVal)) ovSel = btnVal;
       else ovTxt = btnVal;
     }
     var apiElT = document.getElementById('ckCfgApi');
@@ -11023,8 +11114,8 @@ function renderKeysList() {
     var rlCbT = document.getElementById('ckCfgRelogin');
     var ovRelogin = rlCbT ? !!rlCbT.checked : isReloginCk(st);
     var savedApiU = (st.ckApi && st.ckApi.url) || '';
-    var overrideCfg = (ovUrl || ovSel || ovTxt || ovApi !== savedApiU || ovRelogin !== isReloginCk(st))
-      ? { url: ovUrl || '', sel: ovSel, text: ovTxt, api: ovApi, relogin: ovRelogin } : null;
+    var overrideCfg = (ovUrl || ovSel || ovTxt || ovSteps.length || rawStepsT !== ckCfgStepsOrigStr || ovApi !== savedApiU || ovRelogin !== isReloginCk(st))
+      ? { url: ovUrl || '', sel: ovSel, text: ovTxt, steps: ovSteps, api: ovApi, relogin: ovRelogin } : null;
     renderCkCfgTestBox(null, ovRelogin ? '正在检测重登型签到配置…' : '正在只读检测页面与签到按钮（不执行实际签到）…');
     try {
       var diag = await testCheckinTriggerOne(st, overrideCfg);
@@ -11046,9 +11137,20 @@ function renderKeysList() {
     } else {
       delete st.ckPage;
     }
+    var stepsEl2 = document.getElementById('ckCfgSteps');
+    if (stepsEl2) {
+      var rawSteps2 = stepsEl2.value.trim();
+      if (!rawSteps2) {
+        delete st.ckSteps;
+      } else if (rawSteps2 !== ckCfgStepsOrigStr) {
+        var parsedSt = parseCkStepsInput(rawSteps2);
+        if (parsedSt.length) st.ckSteps = parsedSt;
+        else delete st.ckSteps;
+      }
+    }
     var btnVal = document.getElementById('ckCfgBtn').value.trim();
     if (btnVal) {
-      if (/^[#.\[]|>|:(?:nth-child|nth-of-type|first-child|last-child|not|has|is|where|focus|hover|active)\b|^[a-z][a-z0-9]*([#.\[]|\s+[a-z#.])/i.test(btnVal)) {
+      if (isCssSelectorToken(btnVal)) {
         if (st.ckBtnSelector !== btnVal) delete st.ckBtnText;
         st.ckBtnSelector = btnVal;
       } else {
@@ -11075,7 +11177,7 @@ function renderKeysList() {
     closeCkCfg();
     if (!syncDetailInPlace(st.id)) renderAll(st.id);
     syncToolsBodyInPlace();
-    if (st.ckPage || st.ckBtnText || st.ckBtnSelector || (st.ckApi && st.ckApi.url) || st.reloginCk) {
+    if (st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st) || (st.ckApi && st.ckApi.url) || st.reloginCk) {
       autoVerifyCkTrigger(st, false);
     } else {
       tipMsg('已保存签到页设置');
@@ -11084,7 +11186,11 @@ function renderKeysList() {
   function resetCkCfg() {
     var st = ckCfgId ? byId(ckCfgId) : null;
     if (!st) return;
-    delete st.ckPage; delete st.ckBtnText; delete st.ckBtnSelector; delete st.ckApi; delete st.ckTriggerDiag; delete st.ckNeedVisible; if (st.id !== 'agentrouter') delete st.reloginCk;
+    delete st.ckPage; delete st.ckBtnText; delete st.ckBtnSelector; delete st.ckSteps; delete st.ckApi; delete st.ckTriggerDiag; delete st.ckNeedVisible; if (st.id !== 'agentrouter') delete st.reloginCk;
+    ckCfgStepsOrigStr = '';
+    var stepsEl3 = document.getElementById('ckCfgSteps'); if (stepsEl3) stepsEl3.value = '';
+    var stepsHint3 = document.getElementById('ckCfgStepsHint');
+    if (stepsHint3) { stepsHint3.textContent = '最多 4 步，多步用 → 或 | 分隔，支持菜单文字或 CSS 选择器；未填时也会自动展开折叠侧边栏与二级菜单'; stepsHint3.style.color = ''; }
     var apiEl3 = document.getElementById('ckCfgApi'); if (apiEl3) apiEl3.value = '';
     var rlCb3 = document.getElementById('ckCfgRelogin'); if (rlCb3) rlCb3.checked = isReloginCk(st);
     var visCb3 = document.getElementById('ckCfgVisible'); if (visCb3) visCb3.checked = false;
@@ -11121,13 +11227,14 @@ function renderKeysList() {
     if (!el) return;
     var customN = 0, okTrigN = 0;
     el.innerHTML = stations.map(function (st) {
-      var hasCustom = !!(st.ckPage || st.ckBtnText || st.ckBtnSelector || (st.ckApi && st.ckApi.url) || st.reloginCk);
+      var hasCustom = !!(st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st) || (st.ckApi && st.ckApi.url) || st.reloginCk);
       if (hasCustom) customN++;
       var diag = st.ckTriggerDiag;
       if (diag && diag.ok) okTrigN++;
       var desc = isReloginCk(st) ? '重登 GitHub 签到'
         : ((st.ckApi && st.ckApi.url) ? '已录接口 · 直调' : (st.ckPage ? ('页：' + st.ckPage) : '自动发现'));
       if (st.ckPage && (st.ckApi && st.ckApi.url)) desc += ' · 页：' + st.ckPage;
+      if (hasCkSteps(st)) desc += ' · 路径：' + st.ckSteps.length + '步';
       if (st.ckBtnText || st.ckBtnSelector) desc += ' · 钮：' + (st.ckBtnText || st.ckBtnSelector);
       var trigHtml = '';
       if (ckHubTestingId === st.id || ckHubTestingIds[st.id]) {
@@ -11205,8 +11312,8 @@ function renderKeysList() {
     var okCnt = 0;
     var taskRows = buildBatchAcctRows().filter(function (r) { return !r.head; });
     taskRows.sort(function (a, b) {
-      var pa = (a.st.ckPage || a.st.ckBtnText || a.st.ckBtnSelector) ? 1 : 0;
-      var pb = (b.st.ckPage || b.st.ckBtnText || b.st.ckBtnSelector) ? 1 : 0;
+      var pa = (a.st.ckPage || a.st.ckBtnText || a.st.ckBtnSelector || hasCkSteps(a.st)) ? 1 : 0;
+      var pb = (b.st.ckPage || b.st.ckBtnText || b.st.ckBtnSelector || hasCkSteps(b.st)) ? 1 : 0;
       return pa - pb;
     });
     var _hubRaf = null;
@@ -12319,7 +12426,7 @@ function renderKeysList() {
       if (sres.needLogin) return { kind: 'expired', text: '登录已失效', action: 'login' };
       if (sres.error) { lastInfo = sres.error; continue; }
       if (st.checkinStyle !== style) { st.checkinStyle = style; saveStations(); }
-      if (!sres.unknown && !sres.enabled) { if (st.ckPage || st.ckBtnText || st.ckBtnSelector) break; return { kind: 'fail', text: '该站签到未开启' }; }
+      if (!sres.unknown && !sres.enabled) { if (st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st)) break; return { kind: 'fail', text: '该站签到未开启' }; }
       if (!force && !sres.unknown && sres.claimed) {
         markCheckinDone(st); saveStations();
         return { kind: 'already', text: '今日已领（无新进账）' };
@@ -12397,7 +12504,7 @@ function renderKeysList() {
           }
         } catch (e) {}
       }
-      if (st.veloeraCk === false) { if (st.ckPage || st.ckBtnText || st.ckBtnSelector) return ckNewApiPageFallback(st, null, before, opts); return { kind: 'fail', text: '该站签到未开启' }; }
+      if (st.veloeraCk === false) { if (st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st)) return ckNewApiPageFallback(st, null, before, opts); return { kind: 'fail', text: '该站签到未开启' }; }
       if (!force) {
         markCheckinDone(st); saveStations();
         return { kind: 'already', text: '今日已领（无新进账）' };
@@ -12459,7 +12566,7 @@ function renderKeysList() {
     if (!g.ok || !gj || gj.success === false || !gj.data) {
       return ckNewApiPageFallback(st, ckHttpInfo('GET /api/user/checkin', g), before, opts);
     }
-    if (gj.data.enabled === false) { if (st.ckPage || st.ckBtnText || st.ckBtnSelector) return ckNewApiPageFallback(st, null, before, opts); return { kind: 'fail', text: '该站签到未开启' }; }
+    if (gj.data.enabled === false) { if (st.ckPage || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st)) return ckNewApiPageFallback(st, null, before, opts); return { kind: 'fail', text: '该站签到未开启' }; }
     var stats = gj.data.stats || {};
     if (!force && stats.checked_in_today === true) {
       markCheckinDone(st); saveStations();
@@ -12649,7 +12756,7 @@ function renderKeysList() {
     var acct = st._acctRef || activeAcctOf(root);
     var ak = acctKeyOf(root, acct);
     await syncAcctWebStorage(st, getCred(st) || {});
-    var btnHint = (st.ckBtnSelector || st.ckBtnText) ? { sel: st.ckBtnSelector || '', text: st.ckBtnText || '' } : null;
+    var btnHint = buildCkHint(st);
     tipMsg('正在打开 ' + acctDisplayName(root, acct) + ' 签到页等待安全验证自动通过…', 3200);
     var wres = await openWebNative(url, 'autock', acctDisplayName(root, acct) + ' · 安全验证签到', btnHint, ak);
     if (wres && wres.cancelled) {
@@ -12828,7 +12935,7 @@ function renderKeysList() {
       return { kind: 'verify', text: '需打开签到页自动过验证', action: 'verify', verifyUrl: url };
     }
     await syncAcctWebStorage(st, getCred(st) || {});
-    var btnHint = (st.ckBtnSelector || st.ckBtnText) ? { sel: st.ckBtnSelector || '', text: st.ckBtnText || '' } : null;
+    var btnHint = buildCkHint(st);
     var res = await webActNative(url, btnHint);
     if (!res || res.cancelled) {
       return { kind: 'skip', text: '已停止' };
@@ -12983,7 +13090,7 @@ function renderKeysList() {
     }
     cred = getCred(st) || {};
     var before = readLiveBal(st);
-    var customPageFirst = !!(hasWebAct() && (st.ckApi || st.ckBtnText || st.ckBtnSelector || (st.ckPage && st.id !== 'omniai')));
+    var customPageFirst = !!(hasWebAct() && (st.ckApi || st.ckBtnText || st.ckBtnSelector || hasCkSteps(st) || (st.ckPage && st.id !== 'omniai')));
     try {
       var ckRes;
       if (customPageFirst) {
@@ -13103,8 +13210,8 @@ function renderKeysList() {
       return { kind: 'nologin' };
     }
     /* 已自定义签到页/按钮且今日未签：走真页只读探针同步核验状态与可触发性 */
-    if (!checkinToday(st) && hasWebAct() && (st.ckBtnText || st.ckBtnSelector || (st.ckPage && st.id !== 'omniai'))) {
-      var pr0 = await dryProbeCheckinPage(st, sub2CkPageUrl(st), st.ckBtnSelector || '', st.ckBtnText || '');
+    if (!checkinToday(st) && hasWebAct() && (st.ckBtnText || st.ckBtnSelector || hasCkSteps(st) || (st.ckPage && st.id !== 'omniai'))) {
+      var pr0 = await dryProbeCheckinPage(st, sub2CkPageUrl(st), st.ckBtnSelector || '', st.ckBtnText || '', st.ckSteps || []);
       st.ckTriggerDiag = pr0;
       if (pr0.kind === 'expired') { st.state = 'needlogin'; return { kind: 'expired' }; }
       if (pr0.already) { markCheckinDone(st); return { kind: 'done' }; }
@@ -13220,8 +13327,8 @@ function renderKeysList() {
     if (ckBatch.running) { tipMsg('签到进行中 · 稍等'); return; }
     var taskRows = buildBatchAcctRows().filter(function (r) { return !r.head; });
     taskRows.sort(function (a, b) {
-      var pa = (a.st.ckPage || a.st.ckBtnText || a.st.ckBtnSelector) ? 1 : 0;
-      var pb = (b.st.ckPage || b.st.ckBtnText || b.st.ckBtnSelector) ? 1 : 0;
+      var pa = (a.st.ckPage || a.st.ckBtnText || a.st.ckBtnSelector || hasCkSteps(a.st)) ? 1 : 0;
+      var pb = (b.st.ckPage || b.st.ckBtnText || b.st.ckBtnSelector || hasCkSteps(b.st)) ? 1 : 0;
       return pa - pb;
     });
     var ctl = makeBatchAbort();
@@ -16668,6 +16775,58 @@ function handleNativeBack() {
     doHaptic('tap');
     copyModelName(ks[i], '已复制密钥（…' + keyTail(ks[i]) + '）');
   }
+  function resolveKeyPageUrl(st) {
+    var origin = siteOrigin(st);
+    var fam = stationFamily(st);
+    if (fam === 'sub2' || fam === 'voapi' || st.id === 'freegg') return origin + '/keys';
+    return origin + '/console/token';
+  }
+  async function openStationKeyPage(id) {
+    var st = byId(id);
+    if (!st) return;
+    var cred = getCred(st) || {};
+    var logged = !!(st.webLogin && (cred.sessionOk || cred.webToken));
+    if (!logged || !hasWebBridge()) {
+      openKeyEdit(id);
+      return;
+    }
+    var keySheetEl = document.getElementById('keySheet');
+    if (keySheetEl && keySheetEl.classList.contains('open')) {
+      closeKeyEdit();
+    }
+    var ak = acctKeyOf(st);
+    var actA = activeAcctOf(st);
+    var keyUrl = resolveKeyPageUrl(st);
+    tipMsg('正在以当前登录态打开站内密钥页…', 2400);
+    switchNativeAcctSession(st);
+    await syncAcctWebStorage(st, cred);
+    await openWebNative(keyUrl, 'keys', acctDisplayName(st, actA) + ' · 站内密钥页', null, ak);
+    var rootAfter = byId(id);
+    if (!rootAfter) return;
+    var beforeCnt = keysOf(getCred(rootAfter) || {}).length;
+    tipMsg('正在自动同步站内密钥…', 2200);
+    try {
+      var r = await autoFetchKeys(rootAfter);
+      noteAutoKeyResult(rootAfter, r);
+      var afterCnt = keysOf(getCred(rootAfter) || {}).length;
+      if (r && r.kind === 'ok' && afterCnt > beforeCnt) {
+        if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
+        syncToolsBodyInPlace();
+        tipMsg('已自动同步 ' + (afterCnt - beforeCnt) + ' 把密钥 · 可查看模型与测连通', 3200);
+        return;
+      }
+      if (r && r.kind === 'ok' && afterCnt > 0) {
+        if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
+        tipMsg('已同步站内密钥（共 ' + afterCnt + ' 把）', 2600);
+        return;
+      }
+    } catch (e) {}
+    if (!syncDetailInPlace(rootAfter.id)) renderAll(rootAfter.id);
+    if (!keysOf(getCred(rootAfter) || {}).length) {
+      openKeyEdit(rootAfter.id);
+      tipMsg('若已在站内复制密钥，可直接粘贴添加', 3000);
+    }
+  }
   function openKeyEdit(id) {
     var st = byId(id);
     if (!st) return;
@@ -18577,8 +18736,8 @@ function goHome() { if (current !== 0) goPage(0); }
     tipMsg('已保存后台定时与小组件设置');
   }
 
-  /* ================= v4.0.14 应用内更新检查 + 流式下载 + 签名校验 + 拉起系统安装 ================= */
-  var DEFAULT_UPDATE_REPO = ''; /* 后续建好 GitHub 仓库后可直接填 'owner/repo' 作为默认更新源 */
+  /* ================= v4.0.16 应用内更新检查 + 流式下载 + 签名校验 + 拉起系统安装 ================= */
+  var DEFAULT_UPDATE_REPO = 'qq1316174657/jingzhan-ADcc';
   var UPDATE_CFG_LS = 'relayUpdateCfg';
   var appUpdateCfg = {
     repo: DEFAULT_UPDATE_REPO,
@@ -18589,13 +18748,12 @@ function goHome() { if (current !== 0) goPage(0); }
   try {
     var _uc = JSON.parse(localStorage.getItem(UPDATE_CFG_LS) || 'null');
     if (_uc && typeof _uc === 'object') {
-      if (typeof _uc.repo === 'string') appUpdateCfg.repo = _uc.repo.trim();
       if (typeof _uc.mirror === 'string') appUpdateCfg.mirror = _uc.mirror.trim();
       if (typeof _uc.autoCheck === 'boolean') appUpdateCfg.autoCheck = _uc.autoCheck;
       if (typeof _uc.lastCheckDay === 'string') appUpdateCfg.lastCheckDay = _uc.lastCheckDay;
     }
   } catch (eUpdCfg) {}
-  if (!appUpdateCfg.repo && DEFAULT_UPDATE_REPO) appUpdateCfg.repo = DEFAULT_UPDATE_REPO;
+  appUpdateCfg.repo = DEFAULT_UPDATE_REPO;
   var appUpdateState = {
     checking: false,
     downloading: false,
@@ -18675,8 +18833,8 @@ function goHome() { if (current !== 0) goPage(0); }
     if (appUpdateState.hasNew && appUpdateState.latestTag) {
       return '发现新版本 ' + appUpdateState.latestTag + ' · 点此一键下载安装';
     }
-    if (appUpdateCfg.repo) return '当前 ' + APP_VERSION + ' · 源 ' + appUpdateCfg.repo;
-    return '当前 ' + APP_VERSION + ' · 支持 GitHub 与 HTTPS 直链直装';
+    if (appUpdateState.latestTag) return '当前 ' + APP_VERSION + ' · 已是最新';
+    return '当前 ' + APP_VERSION + ' · 点此检查并一键下载更新';
   }
   function setUpdStatusNote(msg, cls) {
     var el = document.getElementById('updStatusNote');
@@ -18730,7 +18888,7 @@ function goHome() { if (current !== 0) goPage(0); }
       } else if (appUpdateState.latestTag) {
         meta.textContent = '远端最新为 ' + appUpdateState.latestTag + '，当前已是最新版本';
       } else {
-        meta.textContent = '支持配置 GitHub Releases 仓库自动检测，或直接粘贴 HTTPS 安装包直链一键下载安装';
+        meta.textContent = '点下方按钮即可自动检测新版本并一键下载覆盖安装';
       }
     }
     if (notes) {
@@ -18778,33 +18936,22 @@ function goHome() { if (current !== 0) goPage(0); }
     }
   }
   function closeUpdateSheet() { closeSheet2('update'); }
-  function saveUpdateSettingsAndCheck() {
-    var rawRepo = (document.getElementById('updRepoInput') && document.getElementById('updRepoInput').value.trim()) || '';
-    var normRepo = rawRepo ? normalizeRepoSlug(rawRepo) : '';
-    if (rawRepo && !normRepo) {
-      setUpdStatusNote('仓库格式应为 owner/repo（例如 username/jingzhan）', 'warn');
-      return;
-    }
+  function saveUpdateSettingsAndCheck(toggleOnly) {
     var rawMirror = (document.getElementById('updMirrorInput') && document.getElementById('updMirrorInput').value.trim()) || '';
     if (rawMirror && !/^https:\/\//i.test(rawMirror)) {
       setUpdStatusNote('下载加速镜像前缀仅支持 https:// 链接', 'warn');
       return;
     }
-    appUpdateCfg.repo = normRepo;
+    appUpdateCfg.repo = DEFAULT_UPDATE_REPO;
     appUpdateCfg.mirror = rawMirror;
     var aEl = document.getElementById('updAutoCheck');
     appUpdateCfg.autoCheck = aEl ? !!aEl.checked : true;
     saveAppUpdateCfg();
-    var rEl = document.getElementById('updRepoInput'); if (rEl) rEl.value = normRepo;
     syncToolsBodyInPlace();
+    if (toggleOnly) return;
     doHaptic('success');
-    if (normRepo) {
-      setUpdStatusNote('已保存更新设置 · 正在检查新版本…', '');
-      checkAppUpdateNow(false);
-    } else {
-      setUpdStatusNote('已保存设置 · 可在下方粘贴 HTTPS 直链直接安装', 'ok');
-      renderUpdateSheetState();
-    }
+    setUpdStatusNote(rawMirror ? '已保存加速镜像设置' : '已切换为默认直连下载', 'ok');
+    renderUpdateSheetState();
   }
   function extractSha256FromRelease(body, apkName) {
     var text = String(body || '');
@@ -19499,6 +19646,7 @@ function goHome() { if (current !== 0) goPage(0); }
           apiBase: st.apiBase || null, apiHost: st.apiHost || null, webLogin: !!st.webLogin,
           checkinPath: st.checkinPath || '/', ckPage: st.ckPage || null,
           ckBtnText: st.ckBtnText || null, ckBtnSelector: st.ckBtnSelector || null,
+          ckSteps: hasCkSteps(st) ? normalizeCkSteps(st.ckSteps) : null,
           ckApi: st.ckApi || null, reloginCk: !!st.reloginCk, ckNeedVisible: !!st.ckNeedVisible,
           proxy: st.proxy || null, addedAt: st.addedAt || Date.now(),
           activeAcctLabel: (activeAcctOf(st) && activeAcctOf(st).label) || '主号',
@@ -19833,6 +19981,8 @@ function goHome() { if (current !== 0) goPage(0); }
         if (cleanCkPage && !exist.ckPage) exist.ckPage = cleanCkPage;
         if (item.ckBtnText && !exist.ckBtnText) exist.ckBtnText = String(item.ckBtnText).slice(0, 60);
         if (item.ckBtnSelector && !exist.ckBtnSelector) exist.ckBtnSelector = String(item.ckBtnSelector).slice(0, 200);
+        var cleanImpSteps = normalizeCkSteps(item.ckSteps);
+        if (cleanImpSteps.length && !hasCkSteps(exist)) exist.ckSteps = cleanImpSteps;
         if (cleanCkApi && !exist.ckApi) exist.ckApi = cleanCkApi;
         if (item.reloginCk) exist.reloginCk = true;
         if (item.ckNeedVisible) exist.ckNeedVisible = true;
@@ -19869,6 +20019,7 @@ function goHome() { if (current !== 0) goPage(0); }
           ckPage: cleanCkPage,
           ckBtnText: item.ckBtnText ? String(item.ckBtnText).slice(0, 60) : null,
           ckBtnSelector: item.ckBtnSelector ? String(item.ckBtnSelector).slice(0, 200) : null,
+          ckSteps: (function () { var s = normalizeCkSteps(item.ckSteps); return s.length ? s : null; })(),
           ckApi: cleanCkApi,
           reloginCk: !!item.reloginCk, ckNeedVisible: !!item.ckNeedVisible,
           proxy: cleanProxy, dataKind: 'none', checkin: 'pending', note: null,

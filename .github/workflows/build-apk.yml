@@ -28,8 +28,8 @@ jobs:
         id: ver
         run: |
           VNAME="$(grep -oE 'android:versionName="[^"]+"' native-patch/AndroidManifest.xml | head -n1 | cut -d'"' -f2)"
-          echo "name=${VNAME:-4.0.14}" >> "$GITHUB_OUTPUT"
-          echo "apk=jingzhan-v${VNAME:-4.0.14}-full-native.apk" >> "$GITHUB_OUTPUT"
+          echo "name=${VNAME:-4.0.16}" >> "$GITHUB_OUTPUT"
+          echo "apk=jingzhan-v${VNAME:-4.0.16}-full-native.apk" >> "$GITHUB_OUTPUT"
 
       - name: Prepare Keystore from GitHub Secret
         env:
@@ -42,6 +42,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.keystore"
 
       - name: Build Full Native APK (aapt2 + javac + d8 + apksigner)
+        id: build
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
@@ -56,7 +57,9 @@ jobs:
           chmod +x build-native-apk.sh
           ./build-native-apk.sh "$KEYSTORE_PATH" "$KEYSTORE_PASS" "$KEY_ALIAS" "$KEY_PASS" "${{ steps.ver.outputs.apk }}"
           rm -f "$KEYSTORE_PATH"
-          sha256sum "${{ steps.ver.outputs.apk }}" > "${{ steps.ver.outputs.apk }}.sha256"
+          SHA="$(sha256sum "${{ steps.ver.outputs.apk }}" | awk '{print $1}')"
+          echo "$SHA  ${{ steps.ver.outputs.apk }}" > "${{ steps.ver.outputs.apk }}.sha256"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
 
       - name: Upload Signed Full Native APK
         uses: actions/upload-artifact@v4
@@ -71,6 +74,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          body: |
+            镜站 v${{ steps.ver.outputs.name }} 正式版安装包。
+            - 支持在软件内「工具 → 检查更新与应用内安装」零配置一键检测、下载、校验并覆盖安装。
+            - APK：`${{ steps.ver.outputs.apk }}`
+            - SHA-256：`${{ steps.build.outputs.sha256 }}`
           files: |
             ${{ steps.ver.outputs.apk }}
             ${{ steps.ver.outputs.apk }}.sha256
