@@ -36,6 +36,7 @@ public class BgTaskJobService extends JobService {
         if (prev != null) {
             try { prev.cancel(true); } catch (Exception ignored) {}
         }
+        final Future<?>[] self = new Future<?>[1];
         Future<?> f = bgPool.submit(new Runnable() {
             @Override
             public void run() {
@@ -46,12 +47,13 @@ public class BgTaskJobService extends JobService {
                     MirrorNativeKit.appendDiagLogEx(BgTaskJobService.this, "ERR", "bg-job", "onStartJob:" + jobId, 0,
                             MirrorNativeKit.formatThrowableBrief(ex), false);
                 } finally {
-                    runningTasks.remove(jobId);
+                    if (self[0] != null) runningTasks.remove(jobId, self[0]);
                     MirrorNativeKit.requestWidgetRefreshUI(BgTaskJobService.this);
                     jobFinished(params, false);
                 }
             }
         });
+        self[0] = f;
         runningTasks.put(jobId, f);
         return true;
     }

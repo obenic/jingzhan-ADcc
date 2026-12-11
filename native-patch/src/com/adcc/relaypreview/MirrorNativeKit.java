@@ -683,9 +683,9 @@ public final class MirrorNativeKit {
     public static String getDeviceDiagInfoJson(Context ctx) {
         JSONObject o = new JSONObject();
         try {
-            o.put("versionName", "4.0.17");
-            o.put("versionCode", 4017);
-            o.put("apiLevel", 4017);
+            o.put("versionName", "4.0.18");
+            o.put("versionCode", 4018);
+            o.put("apiLevel", 4018);
             o.put("sdkInt", Build.VERSION.SDK_INT);
             o.put("release", Build.VERSION.RELEASE == null ? "" : Build.VERSION.RELEASE);
             o.put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER);
@@ -1872,7 +1872,7 @@ public final class MirrorNativeKit {
                 body = recApi.optString("body", "");
                 if (recApi.optString("ct", "").length() > 0) hd.put("Content-Type", recApi.optString("ct"));
             } else if ("sub2".equals(fam)) {
-                url = apiOrig + "/api/v1/checkin";
+                url = apiOrig + "/api/v1/user/checkin";
             } else if ("voapi".equals(fam)) {
                 url = siteOrig + "/api/check_in";
             } else if (st.optBoolean("veloera", false)) {
@@ -1883,6 +1883,13 @@ public final class MirrorNativeKit {
             JSONObject r = simpleHttp(ctx, url, method, hd, body);
             int code = r.optInt("status", 0);
             String txt = r.optString("text", "");
+            if ("sub2".equals(fam) && (recApi == null || recApi.optString("url", "").trim().length() == 0)
+                    && (code == 404 || code == 405)) {
+                url = apiOrig + "/api/checkin";
+                r = simpleHttp(ctx, url, method, hd, body);
+                code = r.optInt("status", 0);
+                txt = r.optString("text", "");
+            }
             if ((code == 401 || code == 403) && !isWafShielded(code, txt)) {
                 if ("sub2".equals(fam) && refreshSub2TokenBg(ctx, st, cred, credKey, apiOrig, ck)) {
                     hd.put("Authorization", "Bearer " + cred.optString("webToken", ""));
@@ -2028,6 +2035,7 @@ public final class MirrorNativeKit {
                         JSONObject a = accts.optJSONObject(j);
                         if (a == null) continue;
                         try {
+                            boolean acctMutated = false;
                             String aid = a.optString("id", "default");
                             boolean isPrimaryAcct = activeAid.equals(aid) || (!stPrimaryPicked && j == 0);
                             String credKey = a.optString("credKey", "");
@@ -2064,6 +2072,7 @@ public final class MirrorNativeKit {
                                     if (famBg.length() == 0) famBg = "webview".equals(st.optString("type", "")) ? "sub2" : "newapi";
                                     markBgSessionExpired(ctx, cred, credKey, "sub2".equals(famBg) || "voapi".equals(famBg));
                                     a.put("state", "needlogin");
+                                    acctMutated = true;
                                     metaMutated = true;
                                     if (alertNames.length() > 0) alertNames.append("、");
                                     alertNames.append(dispName).append("(掉线)");
@@ -2072,12 +2081,14 @@ public final class MirrorNativeKit {
                                     curBal = br.balance;
                                     a.put("balance", curBal);
                                     a.put("state", "ok");
+                                    acctMutated = true;
                                     metaMutated = true;
                                     refSucceeded = true;
                                     refOk++;
                                 } else if (br.netError) {
                                     isNetErr = true;
                                     a.put("state", "error");
+                                    acctMutated = true;
                                     metaMutated = true;
                                     appendDiagLog(ctx, "bg-ref", dispName, br.status, "后台刷新网络或服务端异常");
                                 }
@@ -2096,6 +2107,7 @@ public final class MirrorNativeKit {
                                 apiProbe = probeApiKeyBg(ctx, st, cred);
                                 if ("ok".equals(apiProbe) && csBgOnly && !csOk) {
                                     a.put("connState", "ok");
+                                    acctMutated = true;
                                     metaMutated = true;
                                     csOk = true;
                                 }
@@ -2129,12 +2141,14 @@ public final class MirrorNativeKit {
                                     ckDone = true;
                                     a.put("checkin", "done");
                                     a.put("checkinDay", today);
+                                    acctMutated = true;
                                     metaMutated = true;
                                     okCk++;
                                 } else if ("already".equals(ckOutcome)) {
                                     ckDone = true;
                                     a.put("checkin", "done");
                                     a.put("checkinDay", today);
+                                    acctMutated = true;
                                     metaMutated = true;
                                     alreadyCk++;
                                 } else if ("expired".equals(ckOutcome)) {
@@ -2144,6 +2158,7 @@ public final class MirrorNativeKit {
                                     if (famCk.length() == 0) famCk = "webview".equals(st.optString("type", "")) ? "sub2" : "newapi";
                                     markBgSessionExpired(ctx, cred, credKey, "sub2".equals(famCk) || "voapi".equals(famCk));
                                     a.put("state", "needlogin");
+                                    acctMutated = true;
                                     metaMutated = true;
                                     if (alertNames.length() > 0) alertNames.append("、");
                                     alertNames.append(dispName).append("(掉线)");
@@ -2205,7 +2220,7 @@ public final class MirrorNativeKit {
                             }
 
                             String uk = stId + "|" + aid;
-                            if (metaMutated) {
+                            if (acctMutated) {
                                 JSONObject mp = new JSONObject();
                                 if (a.has("balance") && !a.isNull("balance")) mp.put("balance", a.optDouble("balance"));
                                 mp.put("state", a.optString("state", ""));

@@ -7,7 +7,7 @@ KEYSTORE="${1:-${KEYSTORE_PATH:-}}"
 STORE_PASS="${2:-${KEYSTORE_PASS:-}}"
 KEY_ALIAS="${3:-${KEY_ALIAS:-}}"
 KEY_PASS="${4:-${KEY_PASS:-}}"
-OUT_APK="${5:-jingzhan-v4.0.17-full-native.apk}"
+OUT_APK="${5:-jingzhan-v4.0.18-full-native.apk}"
 
 if [ -z "$KEYSTORE" ] || [ ! -f "$KEYSTORE" ]; then
   echo "ERROR: Keystore file missing. Pass path as arg 1 or set KEYSTORE_PATH." >&2
