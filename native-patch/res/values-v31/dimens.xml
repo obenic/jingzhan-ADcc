@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="w_bg_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="w_card_radius">15dp</dimen>
+    <dimen name="w_row_radius">11dp</dimen>
+</resources>
