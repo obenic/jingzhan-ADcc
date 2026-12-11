@@ -28,8 +28,8 @@ jobs:
         id: ver
         run: |
           VNAME="$(grep -oE 'android:versionName="[^"]+"' native-patch/AndroidManifest.xml | head -n1 | cut -d'"' -f2)"
-          echo "name=${VNAME:-4.0.16}" >> "$GITHUB_OUTPUT"
-          echo "apk=jingzhan-v${VNAME:-4.0.16}-full-native.apk" >> "$GITHUB_OUTPUT"
+          echo "name=${VNAME:-4.0.17}" >> "$GITHUB_OUTPUT"
+          echo "apk=jingzhan-v${VNAME:-4.0.17}-full-native.apk" >> "$GITHUB_OUTPUT"
 
       - name: Prepare Keystore from GitHub Secret
         env:

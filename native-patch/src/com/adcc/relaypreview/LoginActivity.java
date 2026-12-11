@@ -105,6 +105,7 @@ public class LoginActivity extends Activity {
     public static final String RESULT_CK_BTN_SEL = "web_ck_btn_sel";
     public static final String RESULT_CK_BTN_TEXT = "web_ck_btn_text";
     public static final String RESULT_CK_STEPS = "web_ck_steps";
+    public static final String RESULT_LS_SNAP = "web_ls_snap";
     private boolean pickingBtn = false;
     private final java.util.ArrayList<JSONObject> markedSteps = new java.util.ArrayList<JSONObject>();
     private String markedStartUrl = null;
@@ -181,7 +182,7 @@ public class LoginActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (finished || !pickingBtn || nonce == null || !sessionNonce.equals(nonce)) return;
-                    if (webView == null || !sameOrigin(webView.getUrl())) return;
+                    if (webView == null || !sameSiteHost(webView.getUrl())) return;
                     if (markedSteps.size() >= 4) {
                         pickSubMode = "final";
                         return;
@@ -243,7 +244,7 @@ public class LoginActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (finished || !pickingBtn || nonce == null || !sessionNonce.equals(nonce)) return;
-                    if (webView == null || !sameOrigin(webView.getUrl())) return;
+                    if (webView == null || !sameSiteHost(webView.getUrl())) return;
                     if (url != null && url.length() > 0 && !MirrorNativeKit.isHttpOrHttpsUrl(url)) return;
                     pickingBtn = false;
                     saveAcctCookiesIfNeeded();
@@ -308,7 +309,7 @@ public class LoginActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (finished || !pickingBtn || webView == null || nonce == null || !sessionNonce.equals(nonce)) return;
-                    if (!MirrorNativeKit.isHttpOrHttpsUrl(frameUrl) || !sameOrigin(frameUrl)) return;
+                    if (!MirrorNativeKit.isHttpOrHttpsUrl(frameUrl) || !sameSiteHost(frameUrl)) return;
                     showToast("检测到内嵌签到页，正在进入供选按钮…", Toast.LENGTH_SHORT);
                     try { webView.loadUrl(frameUrl); } catch (Exception ignored) {}
                 }
@@ -322,7 +323,7 @@ public class LoginActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (finished || autoCkDone || nonce == null || !sessionNonce.equals(nonce)) return;
-                    if (webView == null || !sameOrigin(webView.getUrl())) return;
+                    if (webView == null || !sameSiteHost(webView.getUrl())) return;
                     autoCkDone = true;
                     saveAcctCookiesIfNeeded();
                     final Intent data = new Intent();
@@ -400,7 +401,7 @@ public class LoginActivity extends Activity {
             + "if(net.al||(clicked&&s.a&&!chPend&&Date.now()-clickAt>=700)||(!clicked&&ticks>=6&&s.a&&!s.c&&!chPend)){ban('✓ 页面显示今日已签 · 即将自动返回…',1);rp({ok:true,already:true,clicked:!!clicked,chPassed:!!chDone,chMs:chMs,text:net.msg||t||(s.a&&s.a.t)||''});return;}"
             + "if(clicked&&net.err&&!chPend&&!net.chErr){ban('签到返回提示：'+net.err+' · 可手动确认后点右上角返回',0);if(ticks<45){setTimeout(loop,1200);return;}}"
             + "if(chPend){if(!sc0){sc0=1;preHits=net.hits;}ban('正在等待安全验证自动通过，请稍候…',0);if(ticks<50)setTimeout(loop,1000);else ban('安全验证等待超时 · 可手动验证后点右上角「返回」',0);return;}"
-            + "if(sc0||tok||net.chErr){ban('✓ 安全验证已通过 · 正在提交签到…',1);cfW++;if(cfW>=2&&!pc&&net.hits<=preHits&&mok()){pc=1;}if(ticks<54){setTimeout(loop,1000);return;}}"
+            + "if(clicked&&(sc0||tok||net.chErr)){ban('✓ 安全验证已通过 · 正在提交签到…',1);cfW++;if(cfW>=2&&!pc&&net.hits<=preHits&&mok()){pc=1;}if(ticks<54){setTimeout(loop,1000);return;}}"
             + "if(!clicked&&!clicking&&s.c){if(s.c.nav&&navd<3){navd++;clickedNavs[elKey(s.c.e)]=1;ban('正在进入菜单「'+s.c.t+'」…',0);try{s.c.e.scrollIntoView({block:'center'});s.c.e.click();}catch(e){}setTimeout(loop,1250);return;}clicking=1;var targetEl=s.c.e,targetTxt=s.c.t;ban('已定位「'+targetTxt+'」· 正在滚动并自动点击…',0);try{targetEl.scrollIntoView({behavior:'instant',block:'center',inline:'center'});}catch(e){try{targetEl.scrollIntoView(true);}catch(e2){}}setTimeout(function(){if(dn)return;net={ok:0,al:0,exp:0,err:'',chErr:0,hits:0,msg:'',amt:null,quota:null};clicked=1;clickAt=Date.now();clickedEl=targetEl;preHits=0;ban('已点击「'+targetTxt+'」· 等待签到响应与安全验证…',0);try{targetEl.click();}catch(e){}setTimeout(loop,950);},380);return;}"
             + "if(!clicked&&!clicking&&!s.c&&!s.a&&ticks>=2){var ex=tryExpandMenu();if(ex){ban(ex.kind==='drawer'?'正在展开侧边栏菜单…':'正在展开父菜单「'+ex.t+'」…',0);setTimeout(loop,850);return;}}"
             + "if(ticks<52){setTimeout(loop,950);return;}"
@@ -425,7 +426,7 @@ public class LoginActivity extends Activity {
             + "window.addEventListener('hashchange',syncUrl,true);window.addEventListener('popstate',syncUrl,true);"
             + "var REC_SEL='button,a,[role=button],[role=menuitem],[role=tab],[role=menuitemcheckbox],[role=menuitemradio],summary,.ant-menu-item,.ant-menu-submenu-title,.el-menu-item,.el-sub-menu__title,.n-menu-item,.n-menu-item-content,.n-submenu,.semi-navigation-item,.semi-navigation-sub-title,[aria-expanded],[aria-haspopup],[class*=menu-item i],[class*=nav-item i],[class*=tab-item i]';"
             + "function findRecEl(w,raw){var el=(raw&&raw.nodeType===1)?raw:(raw&&raw.parentElement?raw.parentElement:null);if(!el)return null;"
-            + "if(el.id==='__jz_pick_ban'||(el.closest&&el.closest('#__jz_pick_ban')))return null;"
+            + "if(el.id==='__jz_pick_ban'||el.id==='__jz_pick_bar'||(el.closest&&(el.closest('#__jz_pick_ban')||el.closest('#__jz_pick_bar'))))return null;"
             + "var hit=(el.closest)?el.closest(REC_SEL):null;"
             + "if(hit&&hit.tagName==='INPUT'&&hit.type!=='button'&&hit.type!=='submit')return null;"
             + "if(!hit){var c=el.closest?el.closest('li,div,span'):el;if(c&&c.nodeType===1&&c.children.length<=4){var r=c.getBoundingClientRect();var area=r.width*r.height;var cur='';try{cur=w.getComputedStyle(c).cursor||'';}catch(e){}if(cur==='pointer'&&r.width>=16&&r.height>=16&&area<(w.innerWidth*w.innerHeight*0.35))hit=c;}}"
@@ -494,7 +495,7 @@ public class LoginActivity extends Activity {
             + "if(w.__ckTe)w.removeEventListener('touchend',w.__ckTe,true);"
             + "if(w.__ckCk)w.removeEventListener('click',w.__ckCk,true);}catch(e){}}}"
             + "window.__ckPickOff=offAll;"
-            + "function triggerRealClick(el){window.__ckBypass=1;try{if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}catch(e){}setTimeout(function(){window.__ckBypass=0;},160);}"
+            + "function triggerRealClick(el){window.__ckBypass=1;try{var evOpts={bubbles:true,cancelable:true,view:window};try{if(typeof PointerEvent==='function')el.dispatchEvent(new PointerEvent('pointerdown',evOpts));}catch(e0){}try{el.dispatchEvent(new MouseEvent('mousedown',evOpts));}catch(e1){}try{if(typeof PointerEvent==='function')el.dispatchEvent(new PointerEvent('pointerup',evOpts));}catch(e2){}try{el.dispatchEvent(new MouseEvent('mouseup',evOpts));}catch(e3){}if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',evOpts));}catch(e){}setTimeout(function(){window.__ckBypass=0;},180);}"
             + "function pickElem(w,el){var now=Date.now();if(now-lastPickTs<320)return;lastPickTs=now;if(!el||el.nodeType!==1||inBar(el))return;"
             + "if(el.tagName==='IFRAME'){var src=String(el.src||el.getAttribute('src')||'').trim();"
             + "if(src.indexOf('http://')===0||src.indexOf('https://')===0){offAll(false);try{RelayPickSink.openFrame(__NONCE__,src);}catch(e){}return;}}"
@@ -689,6 +690,11 @@ public class LoginActivity extends Activity {
                     if (pickingBtn) {
                         webView.evaluateJavascript(PICK_ON_JS + "(" + JSONObject.quote(sessionNonce) + "," + buildPickInitJson() + ")", null);
                     } else {
+                        if (!markedSteps.isEmpty()) {
+                            markedSteps.clear();
+                            markedStartUrl = null;
+                            pickSubMode = "final";
+                        }
                         webView.evaluateJavascript(PICK_OFF_JS, null);
                     }
                 }
@@ -770,19 +776,19 @@ public class LoginActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String u) {
                 CookieManager.getInstance().flush();
-                if ("browse".equals(mode) && !finished && sameOrigin(u)) {
+                if ("browse".equals(mode) && !finished && sameSiteHost(u)) {
                     handler.postDelayed(new Runnable() {
                         @Override public void run() {
-                            if (!finished && webView != null && sameOrigin(webView.getUrl())) {
+                            if (!finished && webView != null && sameSiteHost(webView.getUrl())) {
                                 try { webView.evaluateJavascript(STEP_REC_JS, null); } catch (Exception ignored) {}
                             }
                         }
                     }, 220);
                 }
-                if (pickingBtn && !finished && sameOrigin(u)) {
+                if (pickingBtn && !finished && sameSiteHost(u)) {
                     handler.postDelayed(new Runnable() {
                         @Override public void run() {
-                            if (pickingBtn && !finished && webView != null && sameOrigin(webView.getUrl())) {
+                            if (pickingBtn && !finished && webView != null && sameSiteHost(webView.getUrl())) {
                                 try { webView.evaluateJavascript(PICK_ON_JS + "(" + JSONObject.quote(sessionNonce) + "," + buildPickInitJson() + ")", null); } catch (Exception ignored) {}
                             }
                         }
@@ -799,10 +805,10 @@ public class LoginActivity extends Activity {
                         return;
                     }
                 }
-                if ("autock".equals(mode) && !finished && !autoCkDone && sameOrigin(u)) {
+                if ("autock".equals(mode) && !finished && !autoCkDone && sameSiteHost(u)) {
                     handler.postDelayed(new Runnable() {
                         @Override public void run() {
-                            if (finished || autoCkDone || webView == null || !sameOrigin(webView.getUrl())) return;
+                            if (finished || autoCkDone || webView == null || !sameSiteHost(webView.getUrl())) return;
                             try {
                                 String hintArg = (hintJson != null && hintJson.length() > 0)
                                         ? MirrorNativeKit.safeJsonObjectPayload(hintJson)
@@ -819,6 +825,9 @@ public class LoginActivity extends Activity {
         root.addView(webView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+        if (!"login".equals(mode) && acctKey != null && acctKey.length() > 0 && startOrigin.length() > 0) {
+            MainActivity.ensureOriginAcctActive(this, startOrigin, acctKey);
+        }
         webView.loadUrl(url);
     }
 
@@ -869,6 +878,91 @@ public class LoginActivity extends Activity {
         return startOrigin.equals(MirrorNativeKit.originOfUrl(u));
     }
 
+    private boolean sameSiteHost(String u) {
+        if (u == null || startHost.length() == 0) return false;
+        if (sameOrigin(u)) return true;
+        String h2 = MirrorNativeKit.hostOfUrl(u).toLowerCase(java.util.Locale.US);
+        String h1 = startHost.toLowerCase(java.util.Locale.US);
+        if (h2.length() == 0) return false;
+        if (h1.equals(h2)) return true;
+        String[] p1 = h1.split("\\.");
+        String[] p2 = h2.split("\\.");
+        if (p1.length < 2 || p2.length < 2) return false;
+        return (p1[p1.length - 2] + "." + p1[p1.length - 1])
+                .equals(p2[p2.length - 2] + "." + p2[p2.length - 1]);
+    }
+
+    private void captureKeysStorageAndFinish(final int resCode) {
+        if (finished) return;
+        if (webView == null || !sameOrigin(webView.getUrl())) {
+            finished = true;
+            saveAcctCookiesIfNeeded();
+            setResult(resCode, new Intent());
+            finish();
+            return;
+        }
+        final boolean[] doneFlag = new boolean[]{false};
+        final Runnable fallback = new Runnable() {
+            @Override public void run() {
+                if (doneFlag[0] || finished) return;
+                doneFlag[0] = true;
+                finished = true;
+                saveAcctCookiesIfNeeded();
+                setResult(resCode, new Intent());
+                finish();
+            }
+        };
+        handler.postDelayed(fallback, 900);
+        String js = "(function(){try{function ls(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}"
+                + "var S={token:ls('auth_token'),refresh:ls('refresh_token'),userRaw:'',userId:'',bearer:'',snap:{}};"
+                + "var tot=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k)continue;var v=ls(k);"
+                + "if(tot+k.length+v.length<120000){S.snap[k]=v;tot+=k.length+v.length;}"
+                + "var o=null;try{o=JSON.parse(v);}catch(e){}"
+                + "if(o&&typeof o==='object'){if(!S.userId&&o.id!==undefined&&o.id!==null&&o.id!==''&&String(o.id)!=='-1'&&(k==='auth_user'||k==='user'||o.username!==undefined||o.email!==undefined||o.quota!==undefined||o.balance!==undefined)){S.userId=String(o.id);S.userRaw=v;}"
+                + "var tk=o.token||o.access_token||'';if(tk&&!S.bearer)S.bearer=String(tk);}}}catch(e){}"
+                + "if(!S.userRaw)S.userRaw=ls('auth_user')||ls('user');"
+                + "S.bearer=S.token||ls('access_token')||ls('token')||S.bearer||'';"
+                + "return JSON.stringify(S);}catch(e){return '';}})()";
+        try {
+            webView.evaluateJavascript(js, new ValueCallback<String>() {
+                @Override public void onReceiveValue(String value) {
+                    if (doneFlag[0] || finished) return;
+                    doneFlag[0] = true;
+                    handler.removeCallbacks(fallback);
+                    finished = true;
+                    saveAcctCookiesIfNeeded();
+                    Intent data = new Intent();
+                    try {
+                        String raw = value;
+                        if (raw != null && raw.length() >= 2 && raw.startsWith("\"")) {
+                            raw = new JSONObject("{\"v\":" + raw + "}").getString("v");
+                        }
+                        if (raw != null && raw.length() > 2) {
+                            JSONObject j = new JSONObject(raw);
+                            String tok = j.optString("token", "");
+                            if (tok.length() == 0) tok = j.optString("bearer", "");
+                            String ref = j.optString("refresh", "");
+                            String usr = j.optString("userRaw", "");
+                            String uid = j.optString("userId", "");
+                            if (tok.length() > 0) data.putExtra(RESULT_TOKEN, tok);
+                            if (ref.length() > 0) data.putExtra(RESULT_REFRESH, ref);
+                            if (usr.length() > 0) data.putExtra(RESULT_USER, usr);
+                            if (uid.length() > 0) data.putExtra(RESULT_USER_ID, uid);
+                            JSONObject snap = j.optJSONObject("snap");
+                            if (snap != null && snap.length() > 0) {
+                                data.putExtra(RESULT_LS_SNAP, snap.toString());
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                    setResult(resCode, data);
+                    finish();
+                }
+            });
+        } catch (Exception e) {
+            fallback.run();
+        }
+    }
+
     /**
      * v2.2.3: before the window closes, probe from inside the window itself.
      * Instead of guessing where a station keeps its login proof, run a
@@ -895,6 +989,10 @@ public class LoginActivity extends Activity {
      */
     private void captureAndFinish() {
         if (finished || probeStarted || autoCkDone) return;
+        if ("keys".equals(mode)) {
+            captureKeysStorageAndFinish(RESULT_OK);
+            return;
+        }
         if (!"login".equals(mode) || webView == null) {
             saveAcctCookiesIfNeeded();
             finished = true;
@@ -1042,6 +1140,10 @@ public class LoginActivity extends Activity {
 
     private void cancelAndFinish() {
         if (finished || autoCkDone) return;
+        if ("keys".equals(mode)) {
+            captureKeysStorageAndFinish(RESULT_CANCELED);
+            return;
+        }
         finished = true;
         if (!"login".equals(mode)) {
             saveAcctCookiesIfNeeded();

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# MirrorStation v4.0.16 Full Native APK Builder (aapt2 + javac + d8 + zipalign + apksigner)
+# MirrorStation v4.0.17 Full Native APK Builder (aapt2 + javac + d8 + zipalign + apksigner)
 
 KEYSTORE="${1:-${KEYSTORE_PATH:-}}"
 STORE_PASS="${2:-${KEYSTORE_PASS:-}}"
 KEY_ALIAS="${3:-${KEY_ALIAS:-}}"
 KEY_PASS="${4:-${KEY_PASS:-}}"
-OUT_APK="${5:-jingzhan-v4.0.16-full-native.apk}"
+OUT_APK="${5:-jingzhan-v4.0.17-full-native.apk}"
 
 if [ -z "$KEYSTORE" ] || [ ! -f "$KEYSTORE" ]; then
   echo "ERROR: Keystore file missing. Pass path as arg 1 or set KEYSTORE_PATH." >&2
