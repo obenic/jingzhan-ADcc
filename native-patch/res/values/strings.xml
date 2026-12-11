@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">镜站</string>
+    <string name="widget_name">镜站 · 余额与签到</string>
+    <string name="sc_checkin_short">一键签到</string>
+    <string name="sc_checkin_long">打开镜站并执行一键签到</string>
+    <string name="sc_conn_short">检测连通</string>
+    <string name="sc_conn_long">打开镜站并检测各站连通性</string>
+    <string name="sc_add_short">添加站点</string>
+    <string name="sc_add_long">快速添加新的中转站</string>
+</resources>
