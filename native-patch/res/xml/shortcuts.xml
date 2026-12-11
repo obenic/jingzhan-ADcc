@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sc_checkin"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_checkin_short"
+        android:shortcutLongLabel="@string/sc_checkin_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="mirror://action/checkin"
+            android:targetPackage="com.adcc.relaypreview"
+            android:targetClass="com.adcc.relaypreview.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_conn"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_conn_short"
+        android:shortcutLongLabel="@string/sc_conn_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="mirror://action/conn"
+            android:targetPackage="com.adcc.relaypreview"
+            android:targetClass="com.adcc.relaypreview.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_add"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_add_short"
+        android:shortcutLongLabel="@string/sc_add_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="mirror://action/add"
+            android:targetPackage="com.adcc.relaypreview"
+            android:targetClass="com.adcc.relaypreview.MainActivity" />
+    </shortcut>
+</shortcuts>

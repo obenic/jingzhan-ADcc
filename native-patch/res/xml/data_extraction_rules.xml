@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="relay_store.xml" />
+        <exclude domain="sharedpref" path="relay_acct_cookies.xml" />
+        <exclude domain="sharedpref" path="relay_vault.xml" />
+        <exclude domain="sharedpref" path="relay_native_v4.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="relay_store.xml" />
+        <exclude domain="sharedpref" path="relay_acct_cookies.xml" />
+        <exclude domain="sharedpref" path="relay_vault.xml" />
+        <exclude domain="sharedpref" path="relay_native_v4.xml" />
+    </device-transfer>
+</data-extraction-rules>
